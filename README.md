@@ -121,7 +121,7 @@ El FXML generado referencia el controlador y el controlador incluye un manejador
 4. Los cambios en el editor de código se reflejan en el diseñador y los cambios del diseñador se escriben en el documento de NetBeans (queda pendiente de guardar como cualquier edición).
 5. Usa `Save` para guardar el documento o `Reload` para recargar el FXML desde el disco.
 
-El diseñador usa la biblioteca de controles integrada de Scene Builder Kit. La integración de controles personalizados del proyecto y la vista previa con el classpath del proyecto quedan para una fase posterior.
+El diseñador usa la biblioteca de controles integrada de Scene Builder Kit y añade los controles personalizados compilados en el classpath de ejecución del proyecto. Las clases públicas que extienden `Node` y tienen constructor público sin argumentos aparecen en la sección `Custom`; la vista previa resuelve esas clases con el mismo classloader del proyecto.
 
 ![Diseñador FXML integrado](docs/designer.png)
 
@@ -189,7 +189,7 @@ También se ha verificado manualmente que:
 
 - Solo se generan proyectos Maven; no hay plantilla Ant.
 - El asistente FXML asume la disposición Maven estándar (`src/main/java` y `src/main/resources`).
-- El diseñador usa la biblioteca integrada de Scene Builder Kit; todavía no carga controles personalizados del proyecto ni resuelve el classpath del proyecto para la vista previa.
+- El diseñador carga los controles personalizados del classpath de ejecución del proyecto abierto: las clases públicas que extienden `Node`, tienen constructor público sin argumentos y están compiladas aparecen en la sección `Custom` de la biblioteca, y la vista previa resuelve sus clases con el mismo classloader. Los cambios en el proyecto requieren recompilar y volver a abrir el diseñador para refrescar la biblioteca.
 - El `.nbm` del diseñador incluye las librerías nativas de JavaFX de la plataforma de compilación. Para distribuir en varios sistemas operativos hay que generar un paquete en cada uno.
 - El módulo está compilado contra `RELEASE250`; otras versiones de NetBeans pueden requerir ajustar `netbeans.version`.
 

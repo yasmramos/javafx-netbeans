@@ -145,7 +145,7 @@ public final class FxmlDesignerMultiViewElement implements MultiViewElement {
 
     private void initializeDesigner(String text, URL location) {
         try {
-            designer = new SceneBuilderPanel();
+            designer = new SceneBuilderPanel(DesignerLibrary.forFile(fileObject));
             fxPanel.setScene(new Scene(designer, 1100, 700));
             attachRevisionListener();
             pushTextToDesigner(text, location);
