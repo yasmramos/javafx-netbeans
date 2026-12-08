@@ -24,12 +24,17 @@ jobs:
       - name: Build and test module
         run: mvn -B -pl javafx-support verify
 
+      - name: Build and test designer module
+        run: xvfb-run -a mvn -B -pl javafx-designer -am verify
+
       - name: Build development application
         run: mvn -B -pl javafx-support-app -am package
 
-      - name: Upload NBM
+      - name: Upload NBMs
         uses: actions/upload-artifact@v4
         with:
-          name: javafx-support-nbm
-          path: javafx-support/target/*.nbm
+          name: javafx-netbeans-nbms
+          path: |
+            javafx-support/target/*.nbm
+            javafx-designer/target/*.nbm
           if-no-files-found: error

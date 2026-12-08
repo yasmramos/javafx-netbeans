@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE filesystem PUBLIC "-//NetBeans//DTD Filesystem 1.2//EN" "http://www.netbeans.org/dtds/filesystem-1_2.dtd">
+<filesystem>
+    <folder name="Actions">
+        <folder name="Window">
+            <file name="com-github-yasmramos-javafx-netbeans-designer-OpenActiveDesignerAction.instance">
+                <attr name="instanceCreate" newvalue="com.github.yasmramos.javafx.netbeans.designer.OpenActiveDesignerAction"/>
+                <attr name="displayName" bundlevalue="com.github.yasmramos.javafx.netbeans.designer.Bundle#CTL_OpenActiveDesigner"/>
+                <attr name="position" intvalue="340"/>
+            </file>
+        </folder>
+    </folder>
+    <folder name="Menu">
+        <folder name="Window">
+            <file name="com-github-yasmramos-javafx-netbeans-designer-OpenActiveDesignerAction.shadow">
+                <attr name="originalFile" stringvalue="Actions/Window/com-github-yasmramos-javafx-netbeans-designer-OpenActiveDesignerAction.instance"/>
+                <attr name="position" intvalue="340"/>
+            </file>
+        </folder>
+    </folder>
+    <folder name="Loaders">
+        <folder name="text">
+            <folder name="xml">
+                <folder name="Actions">
+                    <file name="com-github-yasmramos-javafx-netbeans-designer-OpenJavaFxDesignerAction.instance">
+                        <attr name="instanceCreate" newvalue="com.github.yasmramos.javafx.netbeans.designer.OpenJavaFxDesignerAction"/>
+                        <attr name="displayName" bundlevalue="com.github.yasmramos.javafx.netbeans.designer.Bundle#CTL_OpenDesigner"/>
+                        <attr name="position" intvalue="100"/>
+                    </file>
+                </folder>
+            </folder>
+        </folder>
+    </folder>
+</filesystem>
