@@ -125,6 +125,10 @@ El diseñador usa la biblioteca de controles integrada de Scene Builder Kit. La 
 
 ![Diseñador FXML integrado](docs/designer.png)
 
+Cambio entre el editor FXML y el diseñador:
+
+![Cambio de Editor a Designer](docs/designer.gif)
+
 ### Ejecutar y depurar un proyecto existente
 
 1. Abre un proyecto Maven que declare JavaFX (`org.openjfx`) y `javafx-maven-plugin`.
