@@ -116,8 +116,8 @@ El FXML generado referencia el controlador y el controlador incluye un manejador
 ### Diseñador FXML integrado
 
 1. Abre un archivo `.fxml` en el editor de NetBeans.
-2. Elige `Window > Open JavaFX Designer` o haz clic derecho sobre el archivo y selecciona `Open JavaFX Designer`.
-3. Se abre una pestaña `Design` en el área del editor con la biblioteca de controles, la jerarquía, el lienzo y el inspector de propiedades.
+2. Selecciona la pestaña `Design` del editor. También puedes usar `Window > Open JavaFX Designer` o el menú contextual del archivo.
+3. La pestaña `Design` muestra la biblioteca de controles, la jerarquía, el lienzo y el inspector de propiedades.
 4. Los cambios en el editor de código se reflejan en el diseñador y los cambios del diseñador se escriben en el documento de NetBeans (queda pendiente de guardar como cualquier edición).
 5. Usa `Save` para guardar el documento o `Reload` para recargar el FXML desde el disco.
 

@@ -1,6 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE filesystem PUBLIC "-//NetBeans//DTD Filesystem 1.2//EN" "http://www.netbeans.org/dtds/filesystem-1_2.dtd">
 <filesystem>
+    <folder name="Services">
+        <folder name="MIMEResolver">
+            <file name="com-github-yasmramos-javafx-netbeans-designer-FxmlMimeResolver.xml">
+                <attr methodvalue="org.openide.filesystems.MIMEResolver.create" name="instanceCreate"/>
+                <attr name="instanceClass" stringvalue="org.openide.filesystems.MIMEResolver"/>
+                <attr name="mimeType" stringvalue="text/x-fxml"/>
+                <attr name="ext.0" stringvalue="fxml"/>
+                <attr intvalue="60000" name="position"/>
+                <attr name="displayName" stringvalue="FXML"/>
+            </file>
+        </folder>
+    </folder>
     <folder name="Actions">
         <folder name="Window">
             <file name="com-github-yasmramos-javafx-netbeans-designer-OpenActiveDesignerAction.instance">
@@ -20,12 +32,49 @@
     </folder>
     <folder name="Loaders">
         <folder name="text">
+            <folder name="x-fxml">
+                <folder name="Factories">
+                    <file name="com-github-yasmramos-javafx-netbeans-designer-FxmlDataLoader.instance">
+                        <attr name="instanceCreate" newvalue="com.github.yasmramos.javafx.netbeans.designer.FxmlDataLoader"/>
+                    </file>
+                </folder>
+            </folder>
             <folder name="xml">
                 <folder name="Actions">
                     <file name="com-github-yasmramos-javafx-netbeans-designer-OpenJavaFxDesignerAction.instance">
                         <attr name="instanceCreate" newvalue="com.github.yasmramos.javafx.netbeans.designer.OpenJavaFxDesignerAction"/>
                         <attr name="displayName" bundlevalue="com.github.yasmramos.javafx.netbeans.designer.Bundle#CTL_OpenDesigner"/>
-                        <attr name="position" intvalue="100"/>
+                        <attr name="position" intvalue="110"/>
+                    </file>
+                </folder>
+            </folder>
+        </folder>
+    </folder>
+    <folder name="Editors">
+        <folder name="text">
+            <folder name="x-fxml">
+                <folder name="MultiView">
+                    <file name="com-github-yasmramos-javafx-netbeans-designer-FxmlSource.instance">
+                        <attr methodvalue="org.netbeans.core.spi.multiview.MultiViewFactory.createMultiViewDescription" name="instanceCreate"/>
+                        <attr name="instanceClass" stringvalue="org.netbeans.core.multiview.ContextAwareDescription"/>
+                        <attr name="class" stringvalue="com.github.yasmramos.javafx.netbeans.designer.FxmlMultiViewDescriptions"/>
+                        <attr name="method" stringvalue="createSourceElement"/>
+                        <attr bundlevalue="com.github.yasmramos.javafx.netbeans.designer.Bundle#LBL_SourceTab" name="displayName"/>
+                        <attr name="preferredID" stringvalue="fxml.source"/>
+                        <attr intvalue="0" name="persistenceType"/>
+                        <attr intvalue="0" name="position"/>
+                        <attr boolvalue="true" name="sourceview"/>
+                    </file>
+                    <file name="com-github-yasmramos-javafx-netbeans-designer-FxmlDesign.instance">
+                        <attr methodvalue="org.netbeans.core.spi.multiview.MultiViewFactory.createMultiViewDescription" name="instanceCreate"/>
+                        <attr name="instanceClass" stringvalue="org.netbeans.core.multiview.ContextAwareDescription"/>
+                        <attr name="class" stringvalue="com.github.yasmramos.javafx.netbeans.designer.FxmlMultiViewDescriptions"/>
+                        <attr name="method" stringvalue="createDesignerElement"/>
+                        <attr bundlevalue="com.github.yasmramos.javafx.netbeans.designer.Bundle#LBL_DesignTab" name="displayName"/>
+                        <attr name="preferredID" stringvalue="fxml.design"/>
+                        <attr intvalue="0" name="persistenceType"/>
+                        <attr intvalue="100" name="position"/>
+                        <attr boolvalue="false" name="sourceview"/>
                     </file>
                 </folder>
             </folder>

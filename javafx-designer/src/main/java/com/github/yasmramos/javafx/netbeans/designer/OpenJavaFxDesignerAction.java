@@ -19,7 +19,9 @@ public final class OpenJavaFxDesignerAction extends NodeAction {
         }
         FileObject fileObject = fileObject(nodes[0]);
         if (JavaFxDesignerTopComponent.isFxml(fileObject)) {
-            JavaFxDesignerTopComponent.openFor(fileObject);
+            if (!DesignerEditor.openDesign(fileObject)) {
+                JavaFxDesignerTopComponent.openFor(fileObject);
+            }
         }
     }
 
