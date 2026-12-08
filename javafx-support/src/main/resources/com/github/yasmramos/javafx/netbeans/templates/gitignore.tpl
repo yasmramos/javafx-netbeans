@@ -1,4 +1,5 @@
 target/
+.javafx-pom*.xml
 !.mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/

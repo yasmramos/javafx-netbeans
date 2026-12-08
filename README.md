@@ -8,7 +8,9 @@ Módulo para Apache NetBeans que añade soporte de JavaFX: un asistente de proye
 
 - **New JavaFX Project...**: crea un proyecto Maven listo para JavaFX con plantilla básica o FXML, empaquetado modular (`module-info.java`) o classpath.
 - **New JavaFX FXML Document...**: crea `<Clase>.fxml` y `<Clase>Controller.java` dentro de un proyecto Maven existente y abre el FXML en el editor.
-- **Tools > Options > Advanced > JavaFX**: versión de Java, versión de JavaFX, plantilla y modo modular por defecto.
+- **Run / Debug / Stop JavaFX Application**: acciones en el menú contextual del proyecto Maven. Run ejecuta `mvn javafx:run`; Debug arranca la aplicación suspendida con JDWP; Stop termina el proceso y sus hijos.
+- **Project Properties > JavaFX**: clase principal, opciones VM, argumentos del programa, directorio de trabajo y puerto de depuración por proyecto (`.javafx.properties`).
+- **Tools > Options > Advanced > JavaFX**: versión de Java, versión de JavaFX, ejecutable de Maven, plantilla y modo modular por defecto.
 - Empaquetado `.nbm` instalable en NetBeans.
 
 ![Asistente de documento FXML](docs/fxml-wizard.png)
@@ -108,17 +110,27 @@ src/main/resources/<paquete>/<Clase>.fxml
 
 El FXML generado referencia el controlador y el controlador incluye un manejador `onAction` de ejemplo. El documento se abre automáticamente en el editor.
 
+### Ejecutar y depurar un proyecto existente
+
+1. Abre un proyecto Maven que declare JavaFX (`org.openjfx`) y `javafx-maven-plugin`.
+2. Haz clic derecho sobre el proyecto y elige `Run JavaFX Application`, `Debug JavaFX Application` o `Stop JavaFX Application`.
+3. La salida del proceso aparece en la ventana `Output > JavaFX`.
+4. Debug arranca la aplicación con `suspend=y` en el puerto configurado (5005 por defecto). Adjunta el depurador con `Debug > Attach Debugger...` al mismo puerto.
+
+La clase principal se detecta desde `<mainClass>` del POM o, si falta, desde `module-info.java` y las clases que extienden `Application`. Puedes sobrescribirla en `Project Properties > JavaFX`. Las opciones VM y el agente JDWP se inyectan en un POM temporal (`.javafx-pom-*.xml`, ignorado por Git) para que `javafx:run` siga gestionando el module path de JavaFX.
+
 ### Preferencias
 
-`Tools > Options > Advanced > JavaFX` permite cambiar los valores que el asistente de proyecto propone por defecto. Las preferencias se guardan con `NbPreferences` en el espacio del módulo.
+`Tools > Options > Advanced > JavaFX` permite cambiar los valores que el asistente de proyecto propone por defecto, incluido el ejecutable de Maven (`mvn` por defecto). Las preferencias se guardan con `NbPreferences` en el espacio del módulo.
 
 ## Arquitectura
 
 | Paquete / módulo | Responsabilidad |
 | --- | --- |
 | `generator` | Lógica pura de JDK: plantillas, validación, generación de proyectos y documentos. Se prueba sin arrancar NetBeans. |
+| `project` | Detección de proyectos JavaFX, ajustes por proyecto, comandos Maven, ejecución/depuración y panel de propiedades. |
 | `wizard` | Paneles y controladores de los asistentes. |
-| `actions` | Acciones del menú `File`. |
+| `actions` | Acciones del menú `File` y del menú contextual del proyecto. |
 | `options` | Panel de preferencias y persistencia con `NbPreferences`. |
 | `util` | Utilidades de apertura de proyectos y contexto de selección. |
 | `javafx-support` | Módulo NetBeans empaquetado como `.nbm`. |
@@ -137,12 +149,17 @@ Incluye pruebas unitarias de:
 - motor de plantillas,
 - validación de especificaciones,
 - generación de proyectos,
-- generación de documentos FXML y controladores.
+- generación de documentos FXML y controladores,
+- detección de proyectos JavaFX y clase principal,
+- persistencia de ajustes por proyecto,
+- construcción de comandos Run/Debug y POM temporal.
 
 También se ha verificado manualmente que:
 
 - los proyectos generados compilan con `mvn package`,
 - la aplicación FXML generada arranca con `mvn javafx:run`,
+- el comando generado para Debug arranca el listener JDWP en el puerto configurado,
+- las opciones VM se inyectan en el POM temporal sin romper el module path de JavaFX,
 - el módulo carga en una aplicación NetBeans real,
 - los dos asistentes aparecen en `File` y generan archivos válidos.
 

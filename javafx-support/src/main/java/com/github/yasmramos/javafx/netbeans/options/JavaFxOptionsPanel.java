@@ -26,6 +26,7 @@ final class JavaFxOptionsPanel extends JPanel {
 
     private final JComboBox<Integer> javaVersion = new JComboBox<>(JAVA_VERSIONS.toArray(Integer[]::new));
     private final JTextField javaFxVersion = new JTextField(12);
+    private final JTextField mavenExecutable = new JTextField(20);
     private final JComboBox<JavaFxTemplate> template = new JComboBox<>(JavaFxTemplate.values());
     private final JCheckBox modular = new JCheckBox();
 
@@ -40,7 +41,7 @@ final class JavaFxOptionsPanel extends JPanel {
         javaVersion.addActionListener(event -> modified());
         template.addActionListener(event -> modified());
         modular.addActionListener(event -> modified());
-        javaFxVersion.getDocument().addDocumentListener(new DocumentListener() {
+        DocumentListener documentListener = new DocumentListener() {
             @Override
             public void insertUpdate(DocumentEvent event) {
                 modified();
@@ -55,7 +56,9 @@ final class JavaFxOptionsPanel extends JPanel {
             public void changedUpdate(DocumentEvent event) {
                 modified();
             }
-        });
+        };
+        javaFxVersion.getDocument().addDocumentListener(documentListener);
+        mavenExecutable.getDocument().addDocumentListener(documentListener);
 
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.insets = new Insets(4, 4, 4, 4);
@@ -64,14 +67,15 @@ final class JavaFxOptionsPanel extends JPanel {
 
         addRow(gbc, 0, "Options_JavaVersion", javaVersion);
         addRow(gbc, 1, "Options_JavaFxVersion", javaFxVersion);
-        addRow(gbc, 2, "Options_Template", template);
+        addRow(gbc, 2, "Options_MavenExecutable", mavenExecutable);
+        addRow(gbc, 3, "Options_Template", template);
 
         gbc.gridx = 0;
-        gbc.gridy = 3;
+        gbc.gridy = 4;
         gbc.gridwidth = 2;
         add(modular, gbc);
 
-        gbc.gridy = 4;
+        gbc.gridy = 5;
         gbc.weighty = 1;
         add(new JLabel(), gbc);
 
@@ -94,6 +98,7 @@ final class JavaFxOptionsPanel extends JPanel {
         try {
             javaVersion.setSelectedItem(JavaFxSettings.javaVersion());
             javaFxVersion.setText(JavaFxSettings.javaFxVersion());
+            mavenExecutable.setText(JavaFxSettings.mavenExecutable());
             template.setSelectedItem(JavaFxSettings.template());
             modular.setSelected(JavaFxSettings.modular());
         } finally {
@@ -120,6 +125,8 @@ final class JavaFxOptionsPanel extends JPanel {
         JavaFxSettings.setJavaVersion(selected == null ? 21 : selected);
         String version = javaFxVersion.getText() == null ? "" : javaFxVersion.getText().trim();
         JavaFxSettings.setJavaFxVersion(version.isEmpty() ? Naming.DEFAULT_JAVAFX_VERSION : version);
+        String maven = mavenExecutable.getText() == null ? "" : mavenExecutable.getText().trim();
+        JavaFxSettings.setMavenExecutable(maven.isEmpty() ? "mvn" : maven);
         JavaFxTemplate selectedTemplate = (JavaFxTemplate) template.getSelectedItem();
         JavaFxSettings.setTemplate(selectedTemplate == null ? JavaFxTemplate.FXML : selectedTemplate);
         JavaFxSettings.setModular(modular.isSelected());
@@ -129,14 +136,17 @@ final class JavaFxOptionsPanel extends JPanel {
         Integer selected = (Integer) javaVersion.getSelectedItem();
         JavaFxTemplate selectedTemplate = (JavaFxTemplate) template.getSelectedItem();
         String version = javaFxVersion.getText() == null ? "" : javaFxVersion.getText().trim();
+        String maven = mavenExecutable.getText() == null ? "" : mavenExecutable.getText().trim();
         return (selected == null ? 21 : selected) != JavaFxSettings.javaVersion()
                 || !version.equals(JavaFxSettings.javaFxVersion())
+                || !maven.equals(JavaFxSettings.mavenExecutable())
                 || selectedTemplate != JavaFxSettings.template()
                 || modular.isSelected() != JavaFxSettings.modular();
     }
 
     boolean isValidInput() {
         String version = javaFxVersion.getText() == null ? "" : javaFxVersion.getText().trim();
-        return version.matches("[0-9]+(\\.[0-9]+)*");
+        String maven = mavenExecutable.getText() == null ? "" : mavenExecutable.getText().trim();
+        return !maven.isEmpty() && version.matches("[0-9]+(\\.[0-9]+)*");
     }
 }
