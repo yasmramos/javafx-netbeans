@@ -21,9 +21,11 @@ public final class OpenActiveDesignerAction extends AbstractAction {
     @Override
     public void actionPerformed(ActionEvent event) {
         TopComponent active = WindowManager.getDefault().getRegistry().getActivated();
-        FileObject fileObject = active == null ? null : active.getLookup().lookup(FileObject.class);
+        FileObject fileObject = DesignerEditor.fileObject(active);
         if (JavaFxDesignerTopComponent.isFxml(fileObject)) {
-            JavaFxDesignerTopComponent.openFor(fileObject);
+            if (!DesignerEditor.openDesign(active)) {
+                JavaFxDesignerTopComponent.openFor(fileObject);
+            }
         } else {
             DialogDisplayer.getDefault().notify(new NotifyDescriptor.Message(
                     NbBundle.getMessage(OpenActiveDesignerAction.class, "MSG_NoFxmlActive"),
