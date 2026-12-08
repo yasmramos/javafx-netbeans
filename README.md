@@ -9,6 +9,7 @@ Módulo para Apache NetBeans que añade soporte de JavaFX: un asistente de proye
 - **New JavaFX Project...**: crea un proyecto Maven listo para JavaFX con plantilla básica o FXML, empaquetado modular (`module-info.java`) o classpath.
 - **New JavaFX FXML Document...**: crea `<Clase>.fxml` y `<Clase>Controller.java` dentro de un proyecto Maven existente y abre el FXML en el editor.
 - **Run / Debug / Stop JavaFX Application**: acciones en el menú contextual del proyecto Maven. Run ejecuta `mvn javafx:run`; Debug arranca la aplicación suspendida con JDWP; Stop termina el proceso y sus hijos.
+- **Diseñador FXML integrado**: abre un `.fxml` en una pestaña de diseño basada en Gluon Scene Builder Kit, con biblioteca de controles, jerarquía, inspector y sincronización bidireccional con el editor de código.
 - **Project Properties > JavaFX**: clase principal, opciones VM, argumentos del programa, directorio de trabajo y puerto de depuración por proyecto (`.javafx.properties`).
 - **Tools > Options > Advanced > JavaFX**: versión de Java, versión de JavaFX, ejecutable de Maven, plantilla y modo modular por defecto.
 - Empaquetado `.nbm` instalable en NetBeans.
@@ -17,10 +18,11 @@ Módulo para Apache NetBeans que añade soporte de JavaFX: un asistente de proye
 
 ## Requisitos
 
-- JDK 17 o superior (probado con JDK 21).
+- JDK 17 o superior para el módulo de soporte; el módulo del diseñador requiere JDK 21 o superior (probado con JDK 21).
 - Maven 3.9 o superior.
 - Apache NetBeans 25 (`RELEASE250`) o una versión compatible. El módulo se compila contra las APIs de `RELEASE250`.
 - Para ejecutar los proyectos generados: JDK 17+ y JavaFX 21 (Maven descarga JavaFX automáticamente).
+- El diseñador incluye Gluon Scene Builder Kit 24.0.0-RC1 y JavaFX 23.0.1. El `.nbm` generado contiene las librerías nativas de JavaFX de la plataforma donde se compila; genera el paquete en Linux, Windows o macOS según el destino.
 
 ## Compilar
 
@@ -28,18 +30,19 @@ Módulo para Apache NetBeans que añade soporte de JavaFX: un asistente de proye
 mvn -B verify
 ```
 
-El artefacto instalable queda en:
+Los artefactos instalables quedan en:
 
 ```text
 javafx-support/target/javafx-support-0.1.0-SNAPSHOT.nbm
+javafx-designer/target/javafx-designer-0.1.0-SNAPSHOT.nbm
 ```
 
 ## Instalar en NetBeans
 
 1. Abre `Tools > Plugins > Downloaded`.
-2. Pulsa `Add Plugins...` y selecciona el archivo `.nbm`.
-3. Instala el plugin y reinicia el IDE.
-4. Usa `File > New JavaFX Project...` o `File > New JavaFX FXML Document...`.
+2. Pulsa `Add Plugins...` y selecciona ambos archivos `.nbm`.
+3. Instala los plugins y reinicia el IDE.
+4. Usa `File > New JavaFX Project...`, `File > New JavaFX FXML Document...` o abre un `.fxml` con `Open JavaFX Designer`.
 
 ## IDE de desarrollo
 
@@ -110,6 +113,18 @@ src/main/resources/<paquete>/<Clase>.fxml
 
 El FXML generado referencia el controlador y el controlador incluye un manejador `onAction` de ejemplo. El documento se abre automáticamente en el editor.
 
+### Diseñador FXML integrado
+
+1. Abre un archivo `.fxml` en el editor de NetBeans.
+2. Elige `Window > Open JavaFX Designer` o haz clic derecho sobre el archivo y selecciona `Open JavaFX Designer`.
+3. Se abre una pestaña `Design` en el área del editor con la biblioteca de controles, la jerarquía, el lienzo y el inspector de propiedades.
+4. Los cambios en el editor de código se reflejan en el diseñador y los cambios del diseñador se escriben en el documento de NetBeans (queda pendiente de guardar como cualquier edición).
+5. Usa `Save` para guardar el documento o `Reload` para recargar el FXML desde el disco.
+
+El diseñador usa la biblioteca de controles integrada de Scene Builder Kit. La integración de controles personalizados del proyecto y la vista previa con el classpath del proyecto quedan para una fase posterior.
+
+![Diseñador FXML integrado](docs/designer.png)
+
 ### Ejecutar y depurar un proyecto existente
 
 1. Abre un proyecto Maven que declare JavaFX (`org.openjfx`) y `javafx-maven-plugin`.
@@ -134,14 +149,16 @@ La clase principal se detecta desde `<mainClass>` del POM o, si falta, desde `mo
 | `options` | Panel de preferencias y persistencia con `NbPreferences`. |
 | `util` | Utilidades de apertura de proyectos y contexto de selección. |
 | `javafx-support` | Módulo NetBeans empaquetado como `.nbm`. |
+| `javafx-designer` | Módulo NetBeans que embebe Scene Builder Kit en una pestaña de editor y sincroniza el FXML con el documento de NetBeans. |
 | `javafx-support-app` | Aplicación de plataforma para desarrollo y pruebas manuales. |
 
-Las acciones y la página de opciones se registran en `layer.xml`. El manifiesto del módulo declara esa capa con `OpenIDE-Module-Layer`.
+Las acciones y la página de opciones se registran en `layer.xml`. El manifiesto del módulo declara esa capa con `OpenIDE-Module-Layer`. El módulo `javafx-designer` empaqueta Scene Builder Kit y JavaFX como librerías externas en `modules/ext` y las declara en `Class-Path`.
 
 ## Pruebas
 
 ```bash
 mvn -B -pl javafx-support test
+xvfb-run -a mvn -B -pl javafx-designer -am test
 ```
 
 Incluye pruebas unitarias de:
@@ -152,7 +169,8 @@ Incluye pruebas unitarias de:
 - generación de documentos FXML y controladores,
 - detección de proyectos JavaFX y clase principal,
 - persistencia de ajustes por proyecto,
-- construcción de comandos Run/Debug y POM temporal.
+- construcción de comandos Run/Debug y POM temporal,
+- carga de un FXML en el panel embebido de Scene Builder Kit (requiere pantalla o Xvfb).
 
 También se ha verificado manualmente que:
 
@@ -167,9 +185,11 @@ También se ha verificado manualmente que:
 
 - Solo se generan proyectos Maven; no hay plantilla Ant.
 - El asistente FXML asume la disposición Maven estándar (`src/main/java` y `src/main/resources`).
-- No incluye un editor visual FXML; genera los archivos y los abre en el editor de texto de NetBeans.
+- El diseñador usa la biblioteca integrada de Scene Builder Kit; todavía no carga controles personalizados del proyecto ni resuelve el classpath del proyecto para la vista previa.
+- El `.nbm` del diseñador incluye las librerías nativas de JavaFX de la plataforma de compilación. Para distribuir en varios sistemas operativos hay que generar un paquete en cada uno.
 - El módulo está compilado contra `RELEASE250`; otras versiones de NetBeans pueden requerir ajustar `netbeans.version`.
 
 ## Licencia
 
-Apache License 2.0. Consulta [LICENSE](LICENSE).
+Apache License 2.0. Consulta [LICENSE](LICENSE). El módulo del diseñador incluye
+componentes de terceros; consulta [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

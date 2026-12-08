@@ -41,6 +41,12 @@
             <version>${project.version}</version>
             <type>nbm</type>
         </dependency>
+        <dependency>
+            <groupId>com.github.yasmramos</groupId>
+            <artifactId>javafx-designer</artifactId>
+            <version>${project.version}</version>
+            <type>nbm</type>
+        </dependency>
     </dependencies>
 
     <build>

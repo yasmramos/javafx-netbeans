@@ -18,6 +18,8 @@ JVM_FLAGS=(
     "-J--add-opens=java.desktop/sun.awt=ALL-UNNAMED"
     "-J--add-opens=java.desktop/sun.java2d=ALL-UNNAMED"
     "-J--add-opens=java.desktop/javax.swing=ALL-UNNAMED"
+    "-J--add-opens=java.desktop/javax.swing.text=ALL-UNNAMED"
+    "-J--add-opens=java.prefs/java.util.prefs=ALL-UNNAMED"
     "-J--add-opens=java.base/sun.nio.ch=ALL-UNNAMED"
 )
 

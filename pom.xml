@@ -31,6 +31,7 @@
 
     <modules>
         <module>javafx-support</module>
+        <module>javafx-designer</module>
         <module>javafx-support-app</module>
     </modules>
 
