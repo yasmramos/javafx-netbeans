@@ -7,6 +7,7 @@ import com.oracle.javafx.scenebuilder.kit.editor.panel.info.InfoPanelController;
 import com.oracle.javafx.scenebuilder.kit.editor.panel.inspector.InspectorPanelController;
 import com.oracle.javafx.scenebuilder.kit.editor.panel.library.LibraryPanelController;
 import com.oracle.javafx.scenebuilder.kit.library.BuiltinLibrary;
+import com.oracle.javafx.scenebuilder.kit.library.Library;
 import com.oracle.javafx.scenebuilder.kit.preferences.MavenPreferences;
 import java.io.IOException;
 import java.net.URL;
@@ -36,7 +37,11 @@ final class SceneBuilderPanel extends BorderPane {
             new InspectorPanelController(editorController);
 
     SceneBuilderPanel() {
-        editorController.setLibrary(BuiltinLibrary.getLibrary());
+        this(BuiltinLibrary.getLibrary());
+    }
+
+    SceneBuilderPanel(Library library) {
+        editorController.setLibrary(library);
         setLeft(createLeftSide());
         setCenter(contentPanelController.getPanelRoot());
         setRight(createInspector());
