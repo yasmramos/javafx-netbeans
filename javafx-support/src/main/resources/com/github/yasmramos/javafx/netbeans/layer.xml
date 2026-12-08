@@ -16,6 +16,50 @@
                 <attr name="noIconInMenu" boolvalue="false"/>
             </file>
         </folder>
+        <folder name="Project">
+            <file name="com-github-yasmramos-javafx-netbeans-actions-RunJavaFxAction.instance">
+                <attr name="displayName" bundlevalue="com.github.yasmramos.javafx.netbeans.actions.Bundle#CTL_RunJavaFxAction"/>
+                <attr name="instanceCreate" newvalue="com.github.yasmramos.javafx.netbeans.actions.RunJavaFxAction"/>
+                <attr name="noIconInMenu" boolvalue="false"/>
+                <attr name="position" intvalue="1250"/>
+            </file>
+            <file name="com-github-yasmramos-javafx-netbeans-actions-DebugJavaFxAction.instance">
+                <attr name="displayName" bundlevalue="com.github.yasmramos.javafx.netbeans.actions.Bundle#CTL_DebugJavaFxAction"/>
+                <attr name="instanceCreate" newvalue="com.github.yasmramos.javafx.netbeans.actions.DebugJavaFxAction"/>
+                <attr name="noIconInMenu" boolvalue="false"/>
+                <attr name="position" intvalue="1260"/>
+            </file>
+            <file name="com-github-yasmramos-javafx-netbeans-actions-StopJavaFxAction.instance">
+                <attr name="displayName" bundlevalue="com.github.yasmramos.javafx.netbeans.actions.Bundle#CTL_StopJavaFxAction"/>
+                <attr name="instanceCreate" newvalue="com.github.yasmramos.javafx.netbeans.actions.StopJavaFxAction"/>
+                <attr name="noIconInMenu" boolvalue="false"/>
+                <attr name="position" intvalue="1270"/>
+            </file>
+        </folder>
+    </folder>
+    <folder name="Projects">
+        <folder name="org-netbeans-modules-maven">
+            <folder name="Actions">
+                <file name="com-github-yasmramos-javafx-netbeans-actions-RunJavaFxAction.shadow">
+                    <attr name="originalFile" stringvalue="Actions/Project/com-github-yasmramos-javafx-netbeans-actions-RunJavaFxAction.instance"/>
+                    <attr name="position" intvalue="1250"/>
+                </file>
+                <file name="com-github-yasmramos-javafx-netbeans-actions-DebugJavaFxAction.shadow">
+                    <attr name="originalFile" stringvalue="Actions/Project/com-github-yasmramos-javafx-netbeans-actions-DebugJavaFxAction.instance"/>
+                    <attr name="position" intvalue="1260"/>
+                </file>
+                <file name="com-github-yasmramos-javafx-netbeans-actions-StopJavaFxAction.shadow">
+                    <attr name="originalFile" stringvalue="Actions/Project/com-github-yasmramos-javafx-netbeans-actions-StopJavaFxAction.instance"/>
+                    <attr name="position" intvalue="1270"/>
+                </file>
+            </folder>
+            <folder name="Customizer">
+                <file name="com-github-yasmramos-javafx-netbeans-project-JavaFxProjectCustomizerProvider.instance">
+                    <attr name="instanceCreate" newvalue="com.github.yasmramos.javafx.netbeans.project.JavaFxProjectCustomizerProvider"/>
+                    <attr name="position" intvalue="500"/>
+                </file>
+            </folder>
+        </folder>
     </folder>
     <folder name="Menu">
         <folder name="File">

@@ -16,6 +16,7 @@ public final class JavaFxSettings {
     private static final String KEY_TEMPLATE = "template";
     private static final String KEY_MODULAR = "modular";
     private static final String KEY_LAST_LOCATION = "last.location";
+    private static final String KEY_MAVEN_EXECUTABLE = "maven.executable";
 
     private JavaFxSettings() {
     }
@@ -75,5 +76,14 @@ public final class JavaFxSettings {
 
     public static void setLastLocation(Path location) {
         preferences().put(KEY_LAST_LOCATION, location == null ? "" : location.toString());
+    }
+
+    public static String mavenExecutable() {
+        String value = preferences().get(KEY_MAVEN_EXECUTABLE, "mvn");
+        return value == null || value.isBlank() ? "mvn" : value.trim();
+    }
+
+    public static void setMavenExecutable(String value) {
+        preferences().put(KEY_MAVEN_EXECUTABLE, value == null ? "" : value.trim());
     }
 }
