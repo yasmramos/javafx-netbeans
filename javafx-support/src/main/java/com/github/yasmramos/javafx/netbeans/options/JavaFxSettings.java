@@ -1,0 +1,79 @@
+package com.github.yasmramos.javafx.netbeans.options;
+
+import com.github.yasmramos.javafx.netbeans.generator.JavaFxTemplate;
+import com.github.yasmramos.javafx.netbeans.generator.Naming;
+import java.nio.file.Path;
+import java.util.prefs.Preferences;
+import org.openide.util.NbPreferences;
+
+/**
+ * Persistent defaults used by the New JavaFX Project wizard.
+ */
+public final class JavaFxSettings {
+
+    private static final String KEY_JAVA_VERSION = "java.version";
+    private static final String KEY_JAVAFX_VERSION = "javafx.version";
+    private static final String KEY_TEMPLATE = "template";
+    private static final String KEY_MODULAR = "modular";
+    private static final String KEY_LAST_LOCATION = "last.location";
+
+    private JavaFxSettings() {
+    }
+
+    private static Preferences preferences() {
+        return NbPreferences.forModule(JavaFxSettings.class);
+    }
+
+    public static int javaVersion() {
+        return preferences().getInt(KEY_JAVA_VERSION, 21);
+    }
+
+    public static void setJavaVersion(int value) {
+        preferences().putInt(KEY_JAVA_VERSION, value);
+    }
+
+    public static String javaFxVersion() {
+        return preferences().get(KEY_JAVAFX_VERSION, Naming.DEFAULT_JAVAFX_VERSION);
+    }
+
+    public static void setJavaFxVersion(String value) {
+        preferences().put(KEY_JAVAFX_VERSION, value == null ? "" : value.trim());
+    }
+
+    public static JavaFxTemplate template() {
+        String stored = preferences().get(KEY_TEMPLATE, JavaFxTemplate.FXML.name());
+        try {
+            return JavaFxTemplate.valueOf(stored);
+        } catch (IllegalArgumentException ex) {
+            return JavaFxTemplate.FXML;
+        }
+    }
+
+    public static void setTemplate(JavaFxTemplate value) {
+        preferences().put(KEY_TEMPLATE, value.name());
+    }
+
+    public static boolean modular() {
+        return preferences().getBoolean(KEY_MODULAR, true);
+    }
+
+    public static void setModular(boolean value) {
+        preferences().putBoolean(KEY_MODULAR, value);
+    }
+
+    public static Path lastLocation() {
+        String stored = preferences().get(KEY_LAST_LOCATION, "");
+        if (stored.isBlank()) {
+            return null;
+        }
+        try {
+            return Path.of(stored);
+        } catch (RuntimeException ex) {
+            return null;
+        }
+    }
+
+    public static void setLastLocation(Path location) {
+        preferences().put(KEY_LAST_LOCATION, location == null ? "" : location.toString());
+    }
+}
