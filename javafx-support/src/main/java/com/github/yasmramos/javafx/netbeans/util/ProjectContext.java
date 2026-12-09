@@ -40,7 +40,7 @@ public final class ProjectContext {
         }
         MavenProjectLayout layout = MavenProjectLayout.forProject(root);
         List<Path> roots = new ArrayList<>();
-        roots.add(layout.sourceRoot());
+        roots.addAll(layout.sourceRoots());
         roots.addAll(layout.resourceRoots());
         for (Path candidate : roots) {
             Path normalized = candidate.toAbsolutePath().normalize();

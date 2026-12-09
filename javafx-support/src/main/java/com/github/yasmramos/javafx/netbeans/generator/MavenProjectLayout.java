@@ -1,23 +1,14 @@
 package com.github.yasmramos.javafx.netbeans.generator;
 
-import java.io.IOException;
-import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import javax.xml.parsers.DocumentBuilder;
-import javax.xml.parsers.DocumentBuilderFactory;
-import org.w3c.dom.Document;
-import org.w3c.dom.Element;
-import org.w3c.dom.Node;
-import org.xml.sax.helpers.DefaultHandler;
 
 /**
  * Resolves the source and resource roots declared by a Maven project.
@@ -29,36 +20,38 @@ public final class MavenProjectLayout {
     private static final Pattern PLACEHOLDER = Pattern.compile("\\$\\{([^}]+)}");
 
     private final Path projectRoot;
-    private final Path sourceRoot;
+    private final List<Path> sourceRoots;
     private final List<Path> resourceRoots;
 
-    private MavenProjectLayout(Path projectRoot, Path sourceRoot, List<Path> resourceRoots) {
+    private MavenProjectLayout(Path projectRoot, List<Path> sourceRoots,
+            List<Path> resourceRoots) {
         this.projectRoot = projectRoot;
-        this.sourceRoot = sourceRoot;
+        this.sourceRoots = List.copyOf(sourceRoots);
         this.resourceRoots = List.copyOf(resourceRoots);
     }
 
     public static MavenProjectLayout forProject(Path projectRoot) {
         Objects.requireNonNull(projectRoot, "projectRoot");
         Path root = projectRoot.toAbsolutePath().normalize();
-        PomLayout pom = readPom(root.resolve("pom.xml"));
+        MavenPomResolver.ResolvedBuild build = MavenPomResolver.resolve(root);
+        Map<String, String> properties = build.properties();
 
-        Path source = resolvePath(root, pom.sourceDirectory(), pom.properties());
-        if (source == null) {
-            source = root.resolve(DEFAULT_SOURCE).normalize();
+        List<Path> sources = new ArrayList<>();
+        addPath(sources, root, build.sourceDirectory(), properties);
+        if (sources.isEmpty()) {
+            sources.add(root.resolve(DEFAULT_SOURCE).normalize());
         }
+        addPaths(sources, root, build.addedSources(), properties);
 
         List<Path> resources = new ArrayList<>();
-        for (String directory : pom.resourceDirectories()) {
-            Path resource = resolvePath(root, directory, pom.properties());
-            if (resource != null) {
-                resources.add(resource);
-            }
+        if (build.resourcesConfigured()) {
+            addPaths(resources, root, build.resources(), properties);
         }
         if (resources.isEmpty()) {
             resources.add(root.resolve(DEFAULT_RESOURCES).normalize());
         }
-        return new MavenProjectLayout(root, source, resources);
+        addPaths(resources, root, build.addedResources(), properties);
+        return new MavenProjectLayout(root, sources, resources);
     }
 
     public Path projectRoot() {
@@ -66,7 +59,11 @@ public final class MavenProjectLayout {
     }
 
     public Path sourceRoot() {
-        return sourceRoot;
+        return sourceRoots.get(0);
+    }
+
+    public List<Path> sourceRoots() {
+        return sourceRoots;
     }
 
     public List<Path> resourceRoots() {
@@ -101,6 +98,21 @@ public final class MavenProjectLayout {
             return Path.of("");
         }
         return Path.of(packageName.trim().replace('.', '/'));
+    }
+
+    private static void addPaths(List<Path> roots, Path projectRoot, List<String> values,
+            Map<String, String> properties) {
+        for (String value : values) {
+            addPath(roots, projectRoot, value, properties);
+        }
+    }
+
+    private static void addPath(List<Path> roots, Path projectRoot, String value,
+            Map<String, String> properties) {
+        Path path = resolvePath(projectRoot, value, properties);
+        if (path != null && !roots.contains(path)) {
+            roots.add(path);
+        }
     }
 
     private static Path resolvePath(Path root, String value, Map<String, String> properties) {
@@ -144,86 +156,5 @@ public final class MavenProjectLayout {
             result = next;
         }
         return result;
-    }
-
-    private static PomLayout readPom(Path pom) {
-        if (!Files.isRegularFile(pom)) {
-            return PomLayout.defaults();
-        }
-        try (InputStream input = Files.newInputStream(pom)) {
-            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-            factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
-            factory.setFeature("http://xml.org/sax/features/external-general-entities", false);
-            factory.setFeature("http://xml.org/sax/features/external-parameter-entities", false);
-            factory.setXIncludeAware(false);
-            factory.setExpandEntityReferences(false);
-            DocumentBuilder builder = factory.newDocumentBuilder();
-            builder.setErrorHandler(new DefaultHandler());
-            Document document = builder.parse(input);
-
-            Element project = document.getDocumentElement();
-            Map<String, String> properties = new HashMap<>();
-            Element propertiesElement = child(project, "properties");
-            if (propertiesElement != null) {
-                for (Node node = propertiesElement.getFirstChild(); node != null;
-                        node = node.getNextSibling()) {
-                    if (node instanceof Element property) {
-                        properties.put(name(property), property.getTextContent().trim());
-                    }
-                }
-            }
-
-            String sourceDirectory = null;
-            List<String> resourceDirectories = new ArrayList<>();
-            Element build = child(project, "build");
-            if (build != null) {
-                sourceDirectory = text(child(build, "sourceDirectory"));
-                Element resources = child(build, "resources");
-                if (resources != null) {
-                    for (Node node = resources.getFirstChild(); node != null;
-                            node = node.getNextSibling()) {
-                        if (node instanceof Element resource && "resource".equals(name(resource))) {
-                            String directory = text(child(resource, "directory"));
-                            if (directory != null && !directory.isBlank()) {
-                                resourceDirectories.add(directory);
-                            }
-                        }
-                    }
-                }
-            }
-            return new PomLayout(properties, sourceDirectory, resourceDirectories);
-        } catch (Exception ex) {
-            return PomLayout.defaults();
-        }
-    }
-
-    private static Element child(Element parent, String elementName) {
-        for (Node node = parent.getFirstChild(); node != null; node = node.getNextSibling()) {
-            if (node instanceof Element element && elementName.equals(name(element))) {
-                return element;
-            }
-        }
-        return null;
-    }
-
-    private static String name(Element element) {
-        String localName = element.getLocalName();
-        return localName == null ? element.getTagName() : localName;
-    }
-
-    private static String text(Element element) {
-        if (element == null) {
-            return null;
-        }
-        String value = element.getTextContent().trim();
-        return value.isEmpty() ? null : value;
-    }
-
-    private record PomLayout(Map<String, String> properties, String sourceDirectory,
-            List<String> resourceDirectories) {
-
-        static PomLayout defaults() {
-            return new PomLayout(Map.of(), null, List.of());
-        }
     }
 }

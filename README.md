@@ -104,14 +104,14 @@ mvn javafx:run
 3. Revisa la carpeta del proyecto, el paquete y el nombre de la clase.
 4. Pulsa `Finish`.
 
-Se crean en el `sourceDirectory` y en el primer `resources` declarados en el `pom.xml` (por defecto):
+Se crean en el `sourceDirectory` principal y en el primer directorio de recursos existente. El asistente tiene en cuenta `<resources>`, los perfiles activos y los directorios añadidos con `build-helper-maven-plugin`; por defecto:
 
 ```text
 src/main/java/<paquete>/<Clase>Controller.java
 src/main/resources/<paquete>/<Clase>.fxml
 ```
 
-Si el POM define otros directorios, el asistente los respeta.
+Si el POM, un POM padre o un perfil activo definen otros directorios, el asistente los respeta.
 
 El FXML generado referencia el controlador y el controlador incluye un manejador `onAction` de ejemplo. El documento se abre automáticamente en el editor.
 
@@ -190,7 +190,7 @@ También se ha verificado manualmente que:
 ## Limitaciones
 
 - Solo se generan proyectos Maven; no hay plantilla Ant.
-- El asistente FXML lee `<sourceDirectory>` y `<resources>` del `pom.xml` del proyecto. No resuelve directorios añadidos por plugins (por ejemplo `build-helper-maven-plugin`), perfiles ni layouts heredados de un POM padre.
+- El asistente FXML resuelve `<sourceDirectory>`, `<resources>`, `build-helper-maven-plugin` (`add-source`/`add-resource`), POMs padre (`relativePath` o repositorio local) y perfiles activados por `activeByDefault`, propiedades, archivos, JDK u OS. No conoce perfiles activados solo con `-P` ni directorios calculados por otros plugins.
 - El diseñador carga los controles personalizados del classpath de ejecución del proyecto abierto, tanto desde `target/classes` como desde los JARs de sus dependencias: las clases públicas que extienden `Node`, tienen constructor público sin argumentos y están compiladas aparecen en la sección `Custom` de la biblioteca, y la vista previa resuelve sus clases con el mismo classloader. Los cambios en el proyecto requieren recompilar y volver a abrir el diseñador para refrescar la biblioteca.
 - El `.nbm` del diseñador incluye las librerías nativas de JavaFX de la plataforma de compilación. Para distribuir en varios sistemas operativos hay que generar un paquete en cada uno.
 - El módulo está compilado contra `RELEASE250`; otras versiones de NetBeans pueden requerir ajustar `netbeans.version`.

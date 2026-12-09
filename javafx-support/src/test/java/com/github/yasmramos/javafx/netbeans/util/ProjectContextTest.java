@@ -61,6 +61,38 @@ class ProjectContextTest {
         assertEquals("com.example.ui", ProjectContext.packageName(folder));
     }
 
+    @Test
+    void detectsPackageFromBuildHelperSourceRoot() throws Exception {
+        Files.createDirectories(projectRoot.resolve("generated/com/example/ui"));
+        Files.writeString(projectRoot.resolve("pom.xml"), """
+                <project>
+                    <build>
+                        <plugins>
+                            <plugin>
+                                <artifactId>build-helper-maven-plugin</artifactId>
+                                <executions>
+                                    <execution>
+                                        <goals>
+                                            <goal>add-source</goal>
+                                        </goals>
+                                        <configuration>
+                                            <sources>
+                                                <source>generated</source>
+                                            </sources>
+                                        </configuration>
+                                    </execution>
+                                </executions>
+                            </plugin>
+                        </plugins>
+                    </build>
+                </project>
+                """);
+
+        FileObject folder = fileObject("generated/com/example/ui");
+
+        assertEquals("com.example.ui", ProjectContext.packageName(folder));
+    }
+
     private FileObject fileObject(String path) throws Exception {
         LocalFileSystem filesystem = new LocalFileSystem();
         filesystem.setRootDirectory(projectRoot.toFile());
