@@ -1,9 +1,12 @@
 package com.github.yasmramos.javafx.netbeans.util;
 
 import com.github.yasmramos.javafx.netbeans.generator.JavaNames;
+import com.github.yasmramos.javafx.netbeans.generator.MavenProjectLayout;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import org.openide.filesystems.FileObject;
 import org.openide.filesystems.FileUtil;
 
@@ -31,14 +34,19 @@ public final class ProjectContext {
 
     public static String packageName(FileObject selected) {
         Path folder = selectedFolder(selected);
-        if (folder == null) {
+        Path root = projectRoot(selected);
+        if (folder == null || root == null) {
             return "";
         }
-        String path = folder.toString().replace(File.separatorChar, '/');
-        for (String marker : new String[]{"/src/main/java", "/src/main/resources"}) {
-            int index = path.indexOf(marker);
-            if (index >= 0) {
-                String relative = path.substring(index + marker.length()).replaceAll("^/+", "");
+        MavenProjectLayout layout = MavenProjectLayout.forProject(root);
+        List<Path> roots = new ArrayList<>();
+        roots.add(layout.sourceRoot());
+        roots.addAll(layout.resourceRoots());
+        for (Path candidate : roots) {
+            Path normalized = candidate.toAbsolutePath().normalize();
+            if (folder.startsWith(normalized)) {
+                String relative = normalized.relativize(folder).toString()
+                        .replace(File.separatorChar, '/');
                 String packageName = relative.replace('/', '.');
                 return JavaNames.isValidPackage(packageName) ? packageName : "";
             }
