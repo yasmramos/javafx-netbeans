@@ -44,6 +44,33 @@ class FxmlDocumentGeneratorTest {
     }
 
     @Test
+    void generatesFxmlAndControllerInCustomMavenLayout() throws Exception {
+        Files.createDirectories(projectRoot.resolve("code"));
+        Files.createDirectories(projectRoot.resolve("assets"));
+        Files.writeString(projectRoot.resolve("pom.xml"), """
+                <project>
+                    <build>
+                        <sourceDirectory>code</sourceDirectory>
+                        <resources>
+                            <resource>
+                                <directory>assets</directory>
+                            </resource>
+                        </resources>
+                    </build>
+                </project>
+                """);
+
+        Path fxml = generator.generate(projectRoot, "com.example.ui", "LoginView");
+
+        Path controller = projectRoot.resolve("code/com/example/ui/LoginViewController.java");
+        assertTrue(Files.isRegularFile(fxml));
+        assertTrue(Files.isRegularFile(controller));
+        assertEquals(projectRoot.resolve("assets/com/example/ui/LoginView.fxml"), fxml);
+        assertTrue(Files.readString(fxml).contains("fx:controller=\"com.example.ui.LoginViewController\""));
+        assertTrue(Files.readString(controller).contains("package com.example.ui;"));
+    }
+
+    @Test
     void refusesToOverwriteExistingFiles() throws Exception {
         createMavenLayout();
         generator.generate(projectRoot, "com.example.ui", "LoginView");

@@ -39,7 +39,8 @@ public final class FxmlDocumentGenerator {
     public Path generate(Path projectRoot, String packageName, String className) throws IOException {
         Objects.requireNonNull(projectRoot, "projectRoot");
 
-        List<String> errors = FxmlDocumentValidator.validate(projectRoot, packageName, className);
+        MavenProjectLayout layout = MavenProjectLayout.forProject(projectRoot);
+        List<String> errors = FxmlDocumentValidator.validate(layout, packageName, className);
         if (!errors.isEmpty()) {
             throw new IllegalArgumentException(String.join(System.lineSeparator(), errors));
         }
@@ -53,8 +54,8 @@ public final class FxmlDocumentGenerator {
         model.put("fxmlName", baseName + ".fxml");
         model.put("title", Naming.humanize(baseName));
 
-        Path fxml = FxmlDocumentValidator.fxmlFile(projectRoot, packageName, baseName);
-        Path javaFile = FxmlDocumentValidator.controllerFile(projectRoot, packageName, baseName);
+        Path fxml = layout.fxmlFile(packageName, baseName);
+        Path javaFile = layout.controllerFile(packageName, baseName);
 
         write(javaFile, "FxmlController.java.tpl", model);
         write(fxml, "FxmlDocument.fxml.tpl", model);

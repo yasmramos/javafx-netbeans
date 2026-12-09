@@ -15,46 +15,52 @@ public final class FxmlDocumentValidator {
     }
 
     public static List<String> validate(Path projectRoot, String packageName, String className) {
-        List<String> errors = new ArrayList<>();
-
         if (projectRoot == null) {
-            errors.add("Project folder is required.");
-        } else if (!Files.isDirectory(projectRoot)) {
-            errors.add("Project folder does not exist.");
-        } else if (!Files.exists(projectRoot.resolve("pom.xml"))
-                && !Files.isDirectory(projectRoot.resolve("src/main/java"))) {
-            errors.add("Select the root of a Maven project (pom.xml or src/main/java not found).");
+            return List.of("Project folder is required.");
         }
+        if (!Files.isDirectory(projectRoot)) {
+            return List.of("Project folder does not exist.");
+        }
+        return validate(MavenProjectLayout.forProject(projectRoot), packageName, className);
+    }
 
+    static List<String> validate(MavenProjectLayout layout, String packageName, String className) {
+        List<String> errors = new ArrayList<>();
+        if (!Files.isDirectory(layout.projectRoot())) {
+            errors.add("Project folder does not exist.");
+        } else if (!Files.exists(layout.projectRoot().resolve("pom.xml"))
+                && !Files.isDirectory(layout.sourceRoot())) {
+            errors.add("Select the root of a Maven project (pom.xml or source folder not found).");
+        }
         if (!JavaNames.isValidPackage(packageName)) {
             errors.add("Package is not a valid Java package.");
         }
         if (!JavaNames.isValidClassName(className)) {
             errors.add("Class name is not a valid Java identifier.");
         }
-
         if (errors.isEmpty()) {
-            Path fxml = fxmlFile(projectRoot, packageName, className);
-            Path controller = controllerFile(projectRoot, packageName, className);
-            if (Files.exists(fxml)) {
-                errors.add("File '" + fxml.getFileName() + "' already exists.");
-            }
-            if (Files.exists(controller)) {
-                errors.add("File '" + controller.getFileName() + "' already exists.");
-            }
+            validateFiles(layout, packageName, className, errors);
         }
         return errors;
     }
 
+    private static void validateFiles(MavenProjectLayout layout, String packageName, String className,
+            List<String> errors) {
+        Path fxml = layout.fxmlFile(packageName, className);
+        Path controller = layout.controllerFile(packageName, className);
+        if (Files.exists(fxml)) {
+            errors.add("File '" + fxml.getFileName() + "' already exists.");
+        }
+        if (Files.exists(controller)) {
+            errors.add("File '" + controller.getFileName() + "' already exists.");
+        }
+    }
+
     public static Path fxmlFile(Path projectRoot, String packageName, String className) {
-        return projectRoot.resolve("src/main/resources")
-                .resolve(packageName.replace('.', '/'))
-                .resolve(className.trim() + ".fxml");
+        return MavenProjectLayout.forProject(projectRoot).fxmlFile(packageName, className);
     }
 
     public static Path controllerFile(Path projectRoot, String packageName, String className) {
-        return projectRoot.resolve("src/main/java")
-                .resolve(packageName.replace('.', '/'))
-                .resolve(className.trim() + "Controller.java");
+        return MavenProjectLayout.forProject(projectRoot).controllerFile(packageName, className);
     }
 }
