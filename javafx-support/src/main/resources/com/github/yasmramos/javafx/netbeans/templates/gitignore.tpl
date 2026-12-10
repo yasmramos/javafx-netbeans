@@ -1,3 +1,6 @@
+{{#ant}}
+lib/
+{{/ant}}
 target/
 .javafx-pom*.xml
 !.mvn/wrapper/maven-wrapper.jar

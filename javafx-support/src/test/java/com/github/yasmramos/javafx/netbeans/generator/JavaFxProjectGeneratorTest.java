@@ -27,6 +27,7 @@ class JavaFxProjectGeneratorTest {
         Path root = generator.generate(spec, tempDir);
 
         assertTrue(Files.isRegularFile(root.resolve("pom.xml")));
+        assertFalse(Files.exists(root.resolve("build.xml")));
         assertTrue(Files.isRegularFile(root.resolve("README.md")));
         assertTrue(Files.isRegularFile(root.resolve(".gitignore")));
         assertTrue(Files.isRegularFile(root.resolve("src/main/java/module-info.java")));
@@ -65,6 +66,35 @@ class JavaFxProjectGeneratorTest {
 
         String fxml = Files.readString(root.resolve("src/main/resources/com/example/demo/app.fxml"));
         assertTrue(fxml.contains("fx:controller=\"com.example.demo.AppController\""));
+        assertNoTemplateMarkers(root);
+    }
+
+    @Test
+    void generatesAntFxmlProject() throws Exception {
+        JavaFxProjectSpec spec = new JavaFxProjectSpec("demo", "com.example", "demo",
+                "1.0.0-SNAPSHOT", "com.example.demo", 21, "21.0.13",
+                JavaFxTemplate.FXML, false, BuildSystem.ANT);
+
+        Path root = generator.generate(spec, tempDir);
+
+        assertFalse(Files.exists(root.resolve("pom.xml")));
+        assertTrue(Files.isRegularFile(root.resolve("build.xml")));
+        assertTrue(Files.isRegularFile(root.resolve("nbproject/project.xml")));
+        assertTrue(Files.isRegularFile(root.resolve("src/com/example/demo/App.java")));
+        assertTrue(Files.isRegularFile(root.resolve("src/com/example/demo/AppController.java")));
+        assertTrue(Files.isRegularFile(root.resolve("resources/com/example/demo/app.fxml")));
+        assertFalse(Files.exists(root.resolve("src/main/java")));
+
+        String build = Files.readString(root.resolve("build.xml"));
+        assertTrue(build.contains("javafx-fxml-${javafx.version}-${javafx.platform}.jar"));
+        assertTrue(build.contains("--add-modules ${javafx.modules}"));
+        assertTrue(build.contains("value=\"com.example.demo.App\""));
+
+        String project = Files.readString(root.resolve("nbproject/project.xml"));
+        assertTrue(project.contains("org.netbeans.modules.ant.freeform"));
+        assertTrue(project.contains("<location>src</location>"));
+        assertTrue(project.contains("javafx-fxml-21.0.13-"));
+
         assertNoTemplateMarkers(root);
     }
 
