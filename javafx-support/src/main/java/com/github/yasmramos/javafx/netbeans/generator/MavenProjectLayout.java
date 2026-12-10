@@ -1,5 +1,6 @@
 package com.github.yasmramos.javafx.netbeans.generator;
 
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
@@ -9,6 +10,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 /**
  * Resolves the source and resource roots declared by a Maven project.
@@ -42,6 +44,7 @@ public final class MavenProjectLayout {
             sources.add(root.resolve(DEFAULT_SOURCE).normalize());
         }
         addPaths(sources, root, build.addedSources(), properties);
+        addGeneratedSources(sources, root);
 
         List<Path> resources = new ArrayList<>();
         if (build.resourcesConfigured()) {
@@ -98,6 +101,29 @@ public final class MavenProjectLayout {
             return Path.of("");
         }
         return Path.of(packageName.trim().replace('.', '/'));
+    }
+
+    private static void addGeneratedSources(List<Path> roots, Path projectRoot) {
+        for (String relative : List.of("target/generated-sources",
+                "target/generated-test-sources")) {
+            Path generated = projectRoot.resolve(relative).normalize();
+            if (!Files.isDirectory(generated)) {
+                continue;
+            }
+            addRoot(roots, generated);
+            try (Stream<Path> children = Files.list(generated)) {
+                children.filter(Files::isDirectory).forEach(child -> addRoot(roots, child));
+            } catch (IOException ex) {
+                // Keep the generated root even when its children cannot be listed.
+            }
+        }
+    }
+
+    private static void addRoot(List<Path> roots, Path root) {
+        Path normalized = root.toAbsolutePath().normalize();
+        if (!roots.contains(normalized)) {
+            roots.add(normalized);
+        }
     }
 
     private static void addPaths(List<Path> roots, Path projectRoot, List<String> values,

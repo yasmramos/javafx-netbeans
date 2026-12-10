@@ -456,6 +456,83 @@ class MavenProjectLayoutTest {
     }
 
     @Test
+    void appliesProfilesXmlActiveProfiles() throws Exception {
+        Files.writeString(projectRoot.resolve("profiles.xml"), """
+                <profilesXml>
+                    <activeProfiles>
+                        <activeProfile>nb-profile</activeProfile>
+                    </activeProfiles>
+                </profilesXml>
+                """);
+        Files.writeString(projectRoot.resolve("pom.xml"), """
+                <project>
+                    <profiles>
+                        <profile>
+                            <id>nb-profile</id>
+                            <build>
+                                <sourceDirectory>nb-code</sourceDirectory>
+                            </build>
+                        </profile>
+                    </profiles>
+                </project>
+                """);
+
+        MavenProjectLayout layout = MavenProjectLayout.forProject(projectRoot);
+
+        assertEquals(projectRoot.resolve("nb-code"), layout.sourceRoot());
+    }
+
+    @Test
+    void appliesNetBeansActiveConfiguration() throws Exception {
+        Files.writeString(projectRoot.resolve("nb-configuration.xml"), """
+                <project-shared-configuration>
+                    <config-data xmlns="http://www.netbeans.org/ns/maven-config-data/1">
+                        <configurations>
+                            <configuration id="dev" profiles="nb-config-profile"/>
+                        </configurations>
+                    </config-data>
+                </project-shared-configuration>
+                """);
+        Path privateDir = projectRoot.resolve("nbproject/private");
+        Files.createDirectories(privateDir);
+        Files.writeString(privateDir.resolve("private.xml"), """
+                <project-private>
+                    <config-data xmlns="http://www.netbeans.org/ns/maven-config-data/1">
+                        <activated>dev</activated>
+                    </config-data>
+                </project-private>
+                """);
+        Files.writeString(projectRoot.resolve("pom.xml"), """
+                <project>
+                    <profiles>
+                        <profile>
+                            <id>nb-config-profile</id>
+                            <build>
+                                <sourceDirectory>nb-config-code</sourceDirectory>
+                            </build>
+                        </profile>
+                    </profiles>
+                </project>
+                """);
+
+        MavenProjectLayout layout = MavenProjectLayout.forProject(projectRoot);
+
+        assertEquals(projectRoot.resolve("nb-config-code"), layout.sourceRoot());
+    }
+
+    @Test
+    void discoversGeneratedSourceRoots() throws Exception {
+        Path generated = projectRoot.resolve("target/generated-sources/custom");
+        Files.createDirectories(generated);
+        Files.writeString(projectRoot.resolve("pom.xml"), "<project/>");
+
+        MavenProjectLayout layout = MavenProjectLayout.forProject(projectRoot);
+
+        assertTrue(layout.sourceRoots().contains(projectRoot.resolve("target/generated-sources")));
+        assertTrue(layout.sourceRoots().contains(generated));
+    }
+
+    @Test
     void fallsBackToDefaultsForMalformedPom() throws Exception {
         Files.writeString(projectRoot.resolve("pom.xml"), "<project>");
 

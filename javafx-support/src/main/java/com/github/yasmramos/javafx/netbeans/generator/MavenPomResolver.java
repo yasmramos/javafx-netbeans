@@ -60,6 +60,7 @@ final class MavenPomResolver {
         Set<String> activeProfiles = new LinkedHashSet<>();
         Set<String> inactiveProfiles = new HashSet<>();
         readMavenConfig(root, activeProfiles, inactiveProfiles);
+        readNetBeansProfiles(root, activeProfiles);
         readSettingsProfiles(activeProfiles);
         return effective(root.resolve("pom.xml"), activeProfiles, inactiveProfiles, new HashSet<>());
     }
@@ -123,6 +124,104 @@ final class MavenPomResolver {
                 }
             }
         }
+    }
+
+    private static void readNetBeansProfiles(Path root, Set<String> activeProfiles) {
+        readProfilesXml(root.resolve("profiles.xml"), activeProfiles);
+
+        Map<String, List<String>> configurations = new LinkedHashMap<>();
+        Path shared = root.resolve("nb-configuration.xml");
+        Path privateXml = root.resolve("nbproject/private/private.xml");
+        readNetBeansConfigurations(shared, configurations);
+        readNetBeansConfigurations(privateXml, configurations);
+
+        String active = activated(privateXml);
+        if (active == null) {
+            active = activated(shared);
+        }
+        if (active == null || active.isBlank()) {
+            return;
+        }
+        List<String> profiles = configurations.get(active);
+        if (profiles != null) {
+            activeProfiles.addAll(profiles);
+        } else if (!"default".equals(active)) {
+            activeProfiles.add(active);
+        }
+    }
+
+    private static void readProfilesXml(Path profilesXml, Set<String> activeProfiles) {
+        if (!Files.isRegularFile(profilesXml)) {
+            return;
+        }
+        try (InputStream input = Files.newInputStream(profilesXml)) {
+            Element active = child(parse(input).getDocumentElement(), "activeProfiles");
+            for (Element profile : children(active, "activeProfile")) {
+                String id = text(profile);
+                if (id != null) {
+                    activeProfiles.add(id);
+                }
+            }
+        } catch (Exception ex) {
+            // Ignore an unreadable profiles.xml; POM activation rules still apply.
+        }
+    }
+
+    private static void readNetBeansConfigurations(Path file,
+            Map<String, List<String>> configurations) {
+        if (!Files.isRegularFile(file)) {
+            return;
+        }
+        try (InputStream input = Files.newInputStream(file)) {
+            for (Element configuration : descendants(parse(input).getDocumentElement(),
+                    "configuration")) {
+                String id = configuration.getAttribute("id");
+                if (!id.isBlank()) {
+                    configurations.put(id, splitProfiles(configuration.getAttribute("profiles")));
+                }
+            }
+        } catch (Exception ex) {
+            // Ignore unreadable NetBeans configuration; POM activation rules still apply.
+        }
+    }
+
+    private static List<String> splitProfiles(String profiles) {
+        List<String> result = new ArrayList<>();
+        if (profiles == null) {
+            return result;
+        }
+        for (String profile : profiles.split("[\\s,]+")) {
+            if (!profile.isBlank()) {
+                result.add(profile.trim());
+            }
+        }
+        return result;
+    }
+
+    private static String activated(Path file) {
+        if (!Files.isRegularFile(file)) {
+            return null;
+        }
+        try (InputStream input = Files.newInputStream(file)) {
+            List<Element> elements = descendants(parse(input).getDocumentElement(), "activated");
+            return elements.isEmpty() ? null : text(elements.get(0));
+        } catch (Exception ex) {
+            return null;
+        }
+    }
+
+    private static List<Element> descendants(Element parent, String name) {
+        List<Element> result = new ArrayList<>();
+        if (parent == null) {
+            return result;
+        }
+        for (Element element : children(parent)) {
+            if (name.equals(name(element))) {
+                result.add(element);
+            }
+            result.addAll(descendants(element, name));
+        }
+        return result;
     }
 
     private static void readSettingsProfiles(Set<String> activeProfiles) {
