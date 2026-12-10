@@ -8,12 +8,13 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
 
 /**
- * Writes a complete Maven based JavaFX project to disk.
+ * Writes a complete Maven or Ant based JavaFX project to disk.
  *
  * <p>The class only depends on the JDK so it can be unit tested without a
  * running NetBeans platform.</p>
@@ -55,22 +56,32 @@ public final class JavaFxProjectGenerator {
 
         Map<String, Object> model = model(spec);
 
-        write(root.resolve("pom.xml"), "pom.xml.tpl", model);
-        write(root.resolve("README.md"), "README.md.tpl", model);
+        if (spec.usesMaven()) {
+            write(root.resolve("pom.xml"), "pom.xml.tpl", model);
+        } else {
+            write(root.resolve("build.xml"), "build.xml.tpl", model);
+            write(root.resolve("nbproject/project.xml"), "nbproject-project.xml.tpl", model);
+        }
+        write(root.resolve("README.md"), spec.usesMaven()
+                ? "README.md.tpl" : "README-ant.md.tpl", model);
         write(root.resolve(".gitignore"), "gitignore.tpl", model);
 
-        Path javaPackage = root.resolve("src/main/java").resolve(spec.packagePath());
+        Path javaPackage = (spec.usesMaven() ? root.resolve("src/main/java") : root.resolve("src"))
+                .resolve(spec.packagePath());
         String appTemplate = spec.usesFxml() ? "App-fxml.java.tpl" : "App-basic.java.tpl";
         write(javaPackage.resolve("App.java"), appTemplate, model);
 
         if (spec.modular()) {
-            write(root.resolve("src/main/java/module-info.java"), "module-info.java.tpl", model);
+            write(root.resolve(spec.usesMaven() ? "src/main/java" : "src")
+                    .resolve("module-info.java"), "module-info.java.tpl", model);
         }
 
         if (spec.usesFxml()) {
             write(javaPackage.resolve("AppController.java"), "AppController.java.tpl", model);
 
-            Path resourcesPackage = root.resolve("src/main/resources").resolve(spec.packagePath());
+            Path resourcesPackage = (spec.usesMaven()
+                    ? root.resolve("src/main/resources") : root.resolve("resources"))
+                    .resolve(spec.packagePath());
             write(resourcesPackage.resolve("app.fxml"), "app.fxml.tpl", model);
             write(resourcesPackage.resolve("styles.css"), "styles.css.tpl", model);
         }
@@ -91,9 +102,43 @@ public final class JavaFxProjectGenerator {
         model.put("javafxVersion", spec.javaFxVersion());
         model.put("moduleName", spec.moduleName());
         model.put("mainClass", spec.mainClass());
+        model.put("plainMainClass", spec.plainMainClass());
         model.put("modular", spec.modular());
         model.put("fxml", spec.usesFxml());
+        model.put("maven", spec.usesMaven());
+        model.put("ant", spec.usesAnt());
+        model.put("javafxPlatform", javafxPlatform());
+        model.put("javafxModules", spec.usesFxml()
+                ? "javafx.controls,javafx.fxml" : "javafx.controls");
+        model.put("javafxClasspath", javafxClasspath(spec));
         return model;
+    }
+
+    private static String javafxClasspath(JavaFxProjectSpec spec) {
+        String base = "lib/javafx/" + javafxPlatform() + "/javafx-";
+        String version = "-" + spec.javaFxVersion() + "-" + javafxPlatform() + ".jar";
+        String separator = System.getProperty("path.separator", ":");
+        StringBuilder classpath = new StringBuilder()
+                .append(base).append("base").append(version)
+                .append(separator).append(base).append("graphics").append(version)
+                .append(separator).append(base).append("controls").append(version);
+        if (spec.usesFxml()) {
+            classpath.append(separator).append(base).append("fxml").append(version);
+        }
+        return classpath.toString();
+    }
+
+    private static String javafxPlatform() {
+        String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
+        String arch = System.getProperty("os.arch", "").toLowerCase(Locale.ROOT);
+        boolean arm = arch.contains("aarch64") || arch.contains("arm64");
+        if (os.contains("win")) {
+            return "win";
+        }
+        if (os.contains("mac") || os.contains("darwin")) {
+            return arm ? "mac-aarch64" : "mac";
+        }
+        return arm ? "linux-aarch64" : "linux";
     }
 
     private void write(Path file, String templateName, Map<String, Object> model) throws IOException {
