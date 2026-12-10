@@ -134,6 +134,8 @@ final class MavenPomResolver {
         Path privateXml = root.resolve("nbproject/private/private.xml");
         readNetBeansConfigurations(shared, configurations);
         readNetBeansConfigurations(privateXml, configurations);
+        readActiveProfilesFragment(shared, activeProfiles);
+        readActiveProfilesFragment(privateXml, activeProfiles);
 
         String active = activated(privateXml);
         if (active == null) {
@@ -185,6 +187,19 @@ final class MavenPomResolver {
         }
     }
 
+    private static void readActiveProfilesFragment(Path file, Set<String> activeProfiles) {
+        if (!Files.isRegularFile(file)) {
+            return;
+        }
+        try (InputStream input = Files.newInputStream(file)) {
+            for (Element profiles : descendants(parse(input).getDocumentElement(), "profiles")) {
+                activeProfiles.addAll(splitProfiles(profiles.getAttribute("activeProfiles")));
+            }
+        } catch (Exception ex) {
+            // Ignore unreadable NetBeans profiles; POM activation rules still apply.
+        }
+    }
+
     private static List<String> splitProfiles(String profiles) {
         List<String> result = new ArrayList<>();
         if (profiles == null) {
@@ -215,10 +230,10 @@ final class MavenPomResolver {
         if (parent == null) {
             return result;
         }
+        if (name.equals(name(parent))) {
+            result.add(parent);
+        }
         for (Element element : children(parent)) {
-            if (name.equals(name(element))) {
-                result.add(element);
-            }
             result.addAll(descendants(element, name));
         }
         return result;

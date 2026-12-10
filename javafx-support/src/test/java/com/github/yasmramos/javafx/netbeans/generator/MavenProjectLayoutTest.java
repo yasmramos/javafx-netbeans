@@ -521,6 +521,31 @@ class MavenProjectLayoutTest {
     }
 
     @Test
+    void appliesNetBeansActiveProfileFragment() throws Exception {
+        Files.writeString(projectRoot.resolve("nb-configuration.xml"), """
+                <project-shared-configuration>
+                    <profiles activeProfiles="fragment-profile"/>
+                </project-shared-configuration>
+                """);
+        Files.writeString(projectRoot.resolve("pom.xml"), """
+                <project>
+                    <profiles>
+                        <profile>
+                            <id>fragment-profile</id>
+                            <build>
+                                <sourceDirectory>fragment-code</sourceDirectory>
+                            </build>
+                        </profile>
+                    </profiles>
+                </project>
+                """);
+
+        MavenProjectLayout layout = MavenProjectLayout.forProject(projectRoot);
+
+        assertEquals(projectRoot.resolve("fragment-code"), layout.sourceRoot());
+    }
+
+    @Test
     void discoversGeneratedSourceRoots() throws Exception {
         Path generated = projectRoot.resolve("target/generated-sources/custom");
         Files.createDirectories(generated);
