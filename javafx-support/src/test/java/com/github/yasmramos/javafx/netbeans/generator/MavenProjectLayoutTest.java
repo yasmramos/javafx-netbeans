@@ -337,6 +337,125 @@ class MavenProjectLayoutTest {
     }
 
     @Test
+    void appliesExplicitProfileFromMavenConfig() throws Exception {
+        Files.createDirectories(projectRoot.resolve(".mvn"));
+        Files.writeString(projectRoot.resolve(".mvn/maven.config"), "-Pconfig-profile");
+        Files.writeString(projectRoot.resolve("pom.xml"), """
+                <project>
+                    <profiles>
+                        <profile>
+                            <id>config-profile</id>
+                            <build>
+                                <sourceDirectory>config-code</sourceDirectory>
+                            </build>
+                        </profile>
+                    </profiles>
+                </project>
+                """);
+
+        MavenProjectLayout layout = MavenProjectLayout.forProject(projectRoot);
+
+        assertEquals(projectRoot.resolve("config-code"), layout.sourceRoot());
+    }
+
+    @Test
+    void readsRootsFromAnyPlugin() throws Exception {
+        Files.writeString(projectRoot.resolve("pom.xml"), """
+                <project>
+                    <build>
+                        <plugins>
+                            <plugin>
+                                <artifactId>custom-codegen-plugin</artifactId>
+                                <configuration>
+                                    <sources>
+                                        <source>plugin-src</source>
+                                    </sources>
+                                    <sourceDirectory>plugin-direct</sourceDirectory>
+                                    <outputDirectory>plugin-output</outputDirectory>
+                                    <resources>
+                                        <resource>
+                                            <directory>plugin-res</directory>
+                                        </resource>
+                                    </resources>
+                                </configuration>
+                            </plugin>
+                        </plugins>
+                    </build>
+                </project>
+                """);
+
+        MavenProjectLayout layout = MavenProjectLayout.forProject(projectRoot);
+
+        assertTrue(layout.sourceRoots().contains(projectRoot.resolve("plugin-src")));
+        assertTrue(layout.sourceRoots().contains(projectRoot.resolve("plugin-direct")));
+        assertTrue(layout.sourceRoots().contains(projectRoot.resolve("plugin-output")));
+        assertTrue(layout.resourceRoots().contains(projectRoot.resolve("plugin-res")));
+    }
+
+    @Test
+    void deactivatesDefaultProfileFromMavenConfig() throws Exception {
+        Files.createDirectories(projectRoot.resolve(".mvn"));
+        Files.writeString(projectRoot.resolve(".mvn/maven.config"), "-P!default-profile");
+        Files.writeString(projectRoot.resolve("pom.xml"), """
+                <project>
+                    <profiles>
+                        <profile>
+                            <id>default-profile</id>
+                            <activation>
+                                <activeByDefault>true</activeByDefault>
+                            </activation>
+                            <build>
+                                <sourceDirectory>default-code</sourceDirectory>
+                            </build>
+                        </profile>
+                    </profiles>
+                </project>
+                """);
+
+        MavenProjectLayout layout = MavenProjectLayout.forProject(projectRoot);
+
+        assertEquals(projectRoot.resolve("src/main/java"), layout.sourceRoot());
+    }
+
+    @Test
+    void appliesSettingsActiveProfiles() throws Exception {
+        Path settings = projectRoot.resolve("settings.xml");
+        Files.writeString(settings, """
+                <settings>
+                    <activeProfiles>
+                        <activeProfile>settings-profile</activeProfile>
+                    </activeProfiles>
+                </settings>
+                """);
+        Files.writeString(projectRoot.resolve("pom.xml"), """
+                <project>
+                    <profiles>
+                        <profile>
+                            <id>settings-profile</id>
+                            <build>
+                                <sourceDirectory>settings-code</sourceDirectory>
+                            </build>
+                        </profile>
+                    </profiles>
+                </project>
+                """);
+
+        String previous = System.getProperty("maven.settings");
+        System.setProperty("maven.settings", settings.toString());
+        try {
+            MavenProjectLayout layout = MavenProjectLayout.forProject(projectRoot);
+
+            assertEquals(projectRoot.resolve("settings-code"), layout.sourceRoot());
+        } finally {
+            if (previous == null) {
+                System.clearProperty("maven.settings");
+            } else {
+                System.setProperty("maven.settings", previous);
+            }
+        }
+    }
+
+    @Test
     void fallsBackToDefaultsForMalformedPom() throws Exception {
         Files.writeString(projectRoot.resolve("pom.xml"), "<project>");
 

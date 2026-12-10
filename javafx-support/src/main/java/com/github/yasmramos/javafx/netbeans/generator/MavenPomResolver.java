@@ -1,5 +1,6 @@
 package com.github.yasmramos.javafx.netbeans.generator;
 
+import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
@@ -7,6 +8,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -26,7 +28,6 @@ import org.xml.sax.helpers.DefaultHandler;
  */
 final class MavenPomResolver {
 
-    private static final String BUILD_HELPER = "build-helper-maven-plugin";
     private static final Pattern VERSION_SEPARATOR = Pattern.compile("[^0-9]+");
 
     private MavenPomResolver() {
@@ -55,22 +56,111 @@ final class MavenPomResolver {
 
     static ResolvedBuild resolve(Path projectRoot) {
         Objects.requireNonNull(projectRoot, "projectRoot");
-        return effective(projectRoot.toAbsolutePath().normalize().resolve("pom.xml"), new HashSet<>());
+        Path root = projectRoot.toAbsolutePath().normalize();
+        Set<String> activeProfiles = new LinkedHashSet<>();
+        Set<String> inactiveProfiles = new HashSet<>();
+        readMavenConfig(root, activeProfiles, inactiveProfiles);
+        readSettingsProfiles(activeProfiles);
+        return effective(root.resolve("pom.xml"), activeProfiles, inactiveProfiles, new HashSet<>());
     }
 
-    private static ResolvedBuild effective(Path pom, Set<Path> visited) {
+    private static void readMavenConfig(Path root, Set<String> activeProfiles,
+            Set<String> inactiveProfiles) {
+        Path config = findMavenConfig(root);
+        if (config != null) {
+            try {
+                parseProfileArguments(Files.readString(config).split("\\s+"),
+                        activeProfiles, inactiveProfiles);
+            } catch (IOException ex) {
+                // Ignore an unreadable maven.config and keep the POM activation rules.
+            }
+        }
+        String mavenArgs = System.getenv("MAVEN_ARGS");
+        if (mavenArgs != null) {
+            parseProfileArguments(mavenArgs.split("\\s+"), activeProfiles, inactiveProfiles);
+        }
+    }
+
+    private static Path findMavenConfig(Path root) {
+        for (Path current = root; current != null; current = current.getParent()) {
+            Path config = current.resolve(".mvn/maven.config");
+            if (Files.isRegularFile(config)) {
+                return config;
+            }
+        }
+        return null;
+    }
+
+    private static void parseProfileArguments(String[] arguments, Set<String> activeProfiles,
+            Set<String> inactiveProfiles) {
+        for (int index = 0; index < arguments.length; index++) {
+            String argument = arguments[index].trim();
+            if (argument.isEmpty() || argument.startsWith("#")) {
+                continue;
+            }
+            String profiles = null;
+            if ("-P".equals(argument) || "--activate-profiles".equals(argument)) {
+                if (index + 1 < arguments.length) {
+                    profiles = arguments[++index];
+                }
+            } else if (argument.startsWith("--activate-profiles=")) {
+                profiles = argument.substring("--activate-profiles=".length());
+            } else if (argument.startsWith("-P") && argument.length() > 2) {
+                profiles = argument.substring(2);
+            }
+            if (profiles == null) {
+                continue;
+            }
+            for (String profile : profiles.split(",")) {
+                String id = profile.trim();
+                if (id.isEmpty()) {
+                    continue;
+                }
+                if (id.startsWith("!")) {
+                    inactiveProfiles.add(id.substring(1));
+                } else {
+                    activeProfiles.add(id);
+                }
+            }
+        }
+    }
+
+    private static void readSettingsProfiles(Set<String> activeProfiles) {
+        String settingsPath = System.getProperty("maven.settings");
+        String home = System.getProperty("user.home");
+        Path settings = settingsPath != null ? Path.of(settingsPath)
+                : home == null ? null : Path.of(home, ".m2", "settings.xml");
+        if (settings == null || !Files.isRegularFile(settings)) {
+            return;
+        }
+        try (InputStream input = Files.newInputStream(settings)) {
+            Element active = child(parse(input).getDocumentElement(), "activeProfiles");
+            for (Element profile : children(active, "activeProfile")) {
+                String id = text(profile);
+                if (id != null) {
+                    activeProfiles.add(id);
+                }
+            }
+        } catch (Exception ex) {
+            // Ignore unreadable settings; POM activation rules still apply.
+        }
+    }
+
+    private static ResolvedBuild effective(Path pom, Set<String> activeProfiles,
+            Set<String> inactiveProfiles, Set<Path> visited) {
         Path key = pom.toAbsolutePath().normalize();
         if (!visited.add(key) || !Files.isRegularFile(key)) {
             return ResolvedBuild.empty();
         }
         PomModel model = readPom(key);
-        ResolvedBuild parent = model.parent() == null
-                ? ResolvedBuild.empty() : effective(model.parent().pomFile(), visited);
+        ResolvedBuild parent = model.parent() == null ? ResolvedBuild.empty()
+                : effective(model.parent().pomFile(), activeProfiles, inactiveProfiles, visited);
 
         Map<String, String> properties = new LinkedHashMap<>(parent.properties());
         properties.putAll(model.properties());
         BuildModel build = merge(parent.build(), model.build());
-        for (ProfileModel profile : activeProfiles(model.profiles(), properties)) {
+        for (ProfileModel profile : activeProfiles(model.profiles(), properties,
+                activeProfiles, inactiveProfiles)) {
             properties.putAll(profile.properties());
             build = apply(build, profile.build());
         }
@@ -113,10 +203,19 @@ final class MavenPomResolver {
     }
 
     private static List<ProfileModel> activeProfiles(List<ProfileModel> profiles,
-            Map<String, String> properties) {
+            Map<String, String> properties, Set<String> explicitProfiles,
+            Set<String> inactiveProfiles) {
         List<ProfileModel> defaults = new ArrayList<>();
         List<ProfileModel> active = new ArrayList<>();
         for (ProfileModel profile : profiles) {
+            String id = profile.id();
+            if (id != null && inactiveProfiles.contains(id)) {
+                continue;
+            }
+            if (id != null && explicitProfiles.contains(id)) {
+                active.add(profile);
+                continue;
+            }
             Activation activation = profile.activation();
             if (activation == null) {
                 continue;
@@ -279,15 +378,7 @@ final class MavenPomResolver {
     private static PomModel readPom(Path pom) {
         Path baseDir = pom.getParent();
         try (InputStream input = Files.newInputStream(pom)) {
-            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-            factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
-            factory.setFeature("http://xml.org/sax/features/external-general-entities", false);
-            factory.setFeature("http://xml.org/sax/features/external-parameter-entities", false);
-            factory.setXIncludeAware(false);
-            factory.setExpandEntityReferences(false);
-            DocumentBuilder builder = factory.newDocumentBuilder();
-            builder.setErrorHandler(new DefaultHandler());
-            Document document = builder.parse(input);
+            Document document = parse(input);
 
             Element project = document.getDocumentElement();
             Map<String, String> properties = properties(child(project, "properties"));
@@ -298,6 +389,18 @@ final class MavenPomResolver {
         } catch (Exception ex) {
             return new PomModel(Map.of(), BuildModel.empty(), List.of(), null);
         }
+    }
+
+    private static Document parse(InputStream input) throws Exception {
+        DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+        factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+        factory.setFeature("http://xml.org/sax/features/external-general-entities", false);
+        factory.setFeature("http://xml.org/sax/features/external-parameter-entities", false);
+        factory.setXIncludeAware(false);
+        factory.setExpandEntityReferences(false);
+        DocumentBuilder builder = factory.newDocumentBuilder();
+        builder.setErrorHandler(new DefaultHandler());
+        return builder.parse(input);
     }
 
     private static Parent parent(Element parent, Path baseDir) {
@@ -355,35 +458,68 @@ final class MavenPomResolver {
         List<String> sources = new ArrayList<>();
         List<String> resources = new ArrayList<>();
         for (Element plugin : children(plugins, "plugin")) {
-            if (!BUILD_HELPER.equals(text(child(plugin, "artifactId")))) {
-                continue;
-            }
+            String artifactId = text(child(plugin, "artifactId"));
             Element configuration = child(plugin, "configuration");
             if (configuration != null) {
-                sources.addAll(sources(configuration));
-                resources.addAll(resourceDirectories(child(configuration, "resources")));
+                collectRoots(configuration, artifactId, sources, resources);
             }
             for (Element execution : children(child(plugin, "executions"), "execution")) {
-                Element goals = child(execution, "goals");
-                List<String> goalNames = texts(goals, "goal");
-                Element executionConfiguration = child(execution, "configuration");
-                if (executionConfiguration == null) {
-                    continue;
-                }
-                if (goalNames.contains("add-source")) {
-                    sources.addAll(sources(executionConfiguration));
-                }
-                if (goalNames.contains("add-resource")) {
-                    resources.addAll(resourceDirectories(
-                            child(executionConfiguration, "resources")));
-                }
+                collectRoots(child(execution, "configuration"), artifactId, sources, resources);
             }
         }
         return new PluginRoots(List.copyOf(sources), List.copyOf(resources));
     }
 
+    private static void collectRoots(Element configuration, String artifactId,
+            List<String> sources, List<String> resources) {
+        if (configuration == null) {
+            return;
+        }
+        sources.addAll(sources(configuration));
+        sources.addAll(sourceDirectories(configuration, artifactId));
+        resources.addAll(resourceDirectories(child(configuration, "resources")));
+        String resourceDirectory = text(child(configuration, "resourceDirectory"));
+        if (resourceDirectory != null && !resourceDirectory.isBlank()) {
+            resources.add(resourceDirectory);
+        }
+    }
+
     private static List<String> sources(Element configuration) {
         return texts(child(configuration, "sources"), "source");
+    }
+
+    private static List<String> sourceDirectories(Element configuration, String artifactId) {
+        List<String> directories = new ArrayList<>();
+        addText(directories, child(configuration, "sourceDirectory"));
+        addText(directories, child(configuration, "sourceRoot"));
+        addText(directories, child(configuration, "generatedSourcesDirectory"));
+        if (isCodegenPlugin(artifactId)) {
+            addText(directories, child(configuration, "output"));
+            addText(directories, child(configuration, "outputDirectory"));
+        }
+        for (Element source : children(child(configuration, "sourceDirectories"),
+                "sourceDirectory")) {
+            addText(directories, source);
+        }
+        return directories;
+    }
+
+    private static boolean isCodegenPlugin(String artifactId) {
+        if (artifactId == null) {
+            return false;
+        }
+        String id = artifactId.toLowerCase(Locale.ROOT);
+        return id.contains("codegen") || id.contains("generate") || id.contains("generator")
+                || id.contains("jaxb") || id.contains("protobuf") || id.contains("avro")
+                || id.contains("jsonschema") || id.contains("antlr") || id.contains("openapi")
+                || id.contains("swagger") || id.contains("thrift") || id.contains("grpc");
+    }
+
+    private static void addText(List<String> values, Element element) {
+        String text = text(element);
+        if (text != null && !text.isBlank()) {
+            values.add(text);
+        }
     }
 
     private static List<String> resourceDirectories(Element resources) {
