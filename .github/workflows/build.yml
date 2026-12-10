@@ -47,7 +47,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        profile: [netbeans-23, netbeans-24]
+        profile: [netbeans-23, netbeans-24, netbeans-25]
     steps:
       - uses: actions/checkout@v4
 
