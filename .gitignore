@@ -25,6 +25,7 @@ replay_pid*
 
 # Maven / NetBeans build output
 target/
+dist/
 .javafx-pom*.xml
 
 # IDE files

@@ -22,7 +22,7 @@ Módulo para Apache NetBeans que añade soporte de JavaFX: un asistente de proye
 - Maven 3.9 o superior para los proyectos Maven generados; Apache Ant 1.10 o superior (incluido en NetBeans) para los proyectos Ant.
 - Apache NetBeans 25 (`RELEASE250`) o una versión compatible. El módulo se compila contra las APIs de `RELEASE250`.
 - Para ejecutar los proyectos generados: JDK 17+ y JavaFX 21 (Maven descarga JavaFX automáticamente; la plantilla Ant lo descarga en el primer build).
-- El diseñador incluye Gluon Scene Builder Kit 24.0.0-RC1 y JavaFX 23.0.1. El `.nbm` generado contiene las librerías nativas de JavaFX de la plataforma donde se compila; genera el paquete en Linux, Windows o macOS según el destino.
+- El diseñador incluye Gluon Scene Builder Kit 24.0.0-RC1 y JavaFX 23.0.1. El `.nbm` generado contiene las librerías nativas de JavaFX de la plataforma de destino; `./package-platforms.sh` genera las variantes de Linux, macOS y Windows desde un solo host.
 
 ## Compilar
 
@@ -36,6 +36,29 @@ Los artefactos instalables quedan en:
 javafx-support/target/javafx-support-0.1.0-SNAPSHOT.nbm
 javafx-designer/target/javafx-designer-0.1.0-SNAPSHOT.nbm
 ```
+
+### Empaquetado multiplataforma
+
+El `.nbm` del diseñador incluye las librerías nativas de JavaFX. Para generar las variantes de todas las plataformas desde un solo host:
+
+```bash
+./package-platforms.sh
+```
+
+El script deja los paquetes en `dist/`:
+
+```text
+javafx-support-0.1.0-SNAPSHOT.nbm
+javafx-designer-0.1.0-SNAPSHOT-linux.nbm
+javafx-designer-0.1.0-SNAPSHOT-linux-aarch64.nbm
+javafx-designer-0.1.0-SNAPSHOT-mac.nbm
+javafx-designer-0.1.0-SNAPSHOT-mac-aarch64.nbm
+javafx-designer-0.1.0-SNAPSHOT-win.nbm
+```
+
+Cada variante del diseñador contiene el clasificador de OpenJFX correspondiente (`-linux`, `-linux-aarch64`, `-mac`, `-mac-aarch64` o `-win`). El `.nbm` de `javafx-support` es común a todas las plataformas. El script omite las pruebas del diseñador para las variantes cruzadas; ejecuta `mvn -B verify` en el host y prueba cada `.nbm` en su sistema operativo antes de publicarlo.
+
+En GitHub Actions, el job `package-platforms` ejecuta este script al publicar un tag `v*` o al lanzar el workflow manualmente, y sube los seis `.nbm` como artefacto.
 
 ## Instalar en NetBeans
 
@@ -220,7 +243,7 @@ También se ha verificado manualmente que:
 - La plantilla Ant descarga los JARs de JavaFX desde Maven Central en el primer build y requiere conexión a Internet. El asistente `New JavaFX FXML Document...` y las acciones `Run/Debug/Stop JavaFX Application` siguen siendo específicos de proyectos Maven; en un proyecto Ant usa `ant run` o las acciones de NetBeans.
 - El asistente FXML resuelve `<sourceDirectory>`, `<resources>`, POMs padre (`relativePath` o repositorio local) y perfiles activados por `activeByDefault`, propiedades, archivos, JDK u OS. También lee perfiles activados con `-P` desde `.mvn/maven.config`, `MAVEN_ARGS` y `settings.xml`, la configuración de NetBeans (`profiles.xml`, `nb-configuration.xml` y `nbproject/private/private.xml`) y detecta raíces declaradas por plugins mediante `<sources>`, `<sourceDirectory>`, `<sourceRoot>`, `<generatedSourcesDirectory>`, `<resources>` y `<resourceDirectory>`, incluidos `output`/`outputDirectory` en plugins de generación de código. Las raíces generadas que ya existen en `target/generated-sources` y `target/generated-test-sources` también se incorporan. Solo queda fuera lo que no está persistido en disco o se genera fuera de esas carpetas sin declararlo en la configuración del plugin.
 - El diseñador carga los controles personalizados del classpath de ejecución del proyecto abierto, tanto desde `target/classes` como desde los JARs de sus dependencias: las clases públicas que extienden `Node`, tienen constructor público sin argumentos y están compiladas aparecen en la sección `Custom` de la biblioteca, y la vista previa resuelve sus clases con el mismo classloader. Los cambios en el proyecto requieren recompilar y volver a abrir el diseñador para refrescar la biblioteca.
-- El `.nbm` del diseñador incluye las librerías nativas de JavaFX de la plataforma de compilación. Para distribuir en varios sistemas operativos hay que generar un paquete en cada uno.
+- El `.nbm` del diseñador incluye las librerías nativas de JavaFX de una sola plataforma. `./package-platforms.sh` genera las variantes, pero las compiladas para otro sistema operativo no se ejecutan en el host de compilación; hay que probarlas en su plataforma antes de publicarlas.
 - El módulo está compilado contra `RELEASE250`; otras versiones de NetBeans pueden requerir ajustar `netbeans.version`.
 
 ## Licencia
