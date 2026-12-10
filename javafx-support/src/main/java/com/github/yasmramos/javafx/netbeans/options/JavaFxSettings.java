@@ -1,5 +1,6 @@
 package com.github.yasmramos.javafx.netbeans.options;
 
+import com.github.yasmramos.javafx.netbeans.generator.BuildSystem;
 import com.github.yasmramos.javafx.netbeans.generator.JavaFxTemplate;
 import com.github.yasmramos.javafx.netbeans.generator.Naming;
 import java.nio.file.Path;
@@ -14,6 +15,7 @@ public final class JavaFxSettings {
     private static final String KEY_JAVA_VERSION = "java.version";
     private static final String KEY_JAVAFX_VERSION = "javafx.version";
     private static final String KEY_TEMPLATE = "template";
+    private static final String KEY_BUILD_SYSTEM = "build.system";
     private static final String KEY_MODULAR = "modular";
     private static final String KEY_LAST_LOCATION = "last.location";
     private static final String KEY_MAVEN_EXECUTABLE = "maven.executable";
@@ -52,6 +54,19 @@ public final class JavaFxSettings {
 
     public static void setTemplate(JavaFxTemplate value) {
         preferences().put(KEY_TEMPLATE, value.name());
+    }
+
+    public static BuildSystem buildSystem() {
+        String stored = preferences().get(KEY_BUILD_SYSTEM, BuildSystem.MAVEN.name());
+        try {
+            return BuildSystem.valueOf(stored);
+        } catch (IllegalArgumentException ex) {
+            return BuildSystem.MAVEN;
+        }
+    }
+
+    public static void setBuildSystem(BuildSystem value) {
+        preferences().put(KEY_BUILD_SYSTEM, value.name());
     }
 
     public static boolean modular() {

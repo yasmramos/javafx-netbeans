@@ -1,5 +1,6 @@
 package com.github.yasmramos.javafx.netbeans.wizard;
 
+import com.github.yasmramos.javafx.netbeans.generator.BuildSystem;
 import com.github.yasmramos.javafx.netbeans.generator.JavaFxProjectSpec;
 import com.github.yasmramos.javafx.netbeans.generator.JavaFxTemplate;
 import com.github.yasmramos.javafx.netbeans.generator.Naming;
@@ -48,6 +49,7 @@ final class JavaFxProjectPanel extends JPanel {
     private final JTextField packageField = new JTextField(26);
     private final JComboBox<Integer> javaVersion = new JComboBox<>(JAVA_VERSIONS.toArray(Integer[]::new));
     private final JTextField javaFxVersionField = new JTextField(12);
+    private final JComboBox<BuildSystem> buildSystem = new JComboBox<>(BuildSystem.values());
     private final JComboBox<JavaFxTemplate> template = new JComboBox<>(JavaFxTemplate.values());
     private final JCheckBox modular = new JCheckBox();
     private final JLabel templateDescription = new JLabel();
@@ -90,11 +92,12 @@ final class JavaFxProjectPanel extends JPanel {
                 NbBundle.getMessage(JavaFxProjectPanel.class, "TITLE_Options")));
 
         GridBagConstraints gbc = grid();
-        addRow(options, gbc, 0, "LBL_JavaVersion", javaVersion);
-        addRow(options, gbc, 1, "LBL_JavaFxVersion", javaFxVersionField);
+        addRow(options, gbc, 0, "LBL_BuildSystem", buildSystem);
+        addRow(options, gbc, 1, "LBL_JavaVersion", javaVersion);
+        addRow(options, gbc, 2, "LBL_JavaFxVersion", javaFxVersionField);
 
         gbc.gridx = 0;
-        gbc.gridy = 2;
+        gbc.gridy = 3;
         gbc.weightx = 0;
         options.add(new JLabel(NbBundle.getMessage(JavaFxProjectPanel.class, "LBL_Template")), gbc);
         gbc.gridx = 1;
@@ -102,13 +105,13 @@ final class JavaFxProjectPanel extends JPanel {
         options.add(template, gbc);
 
         gbc.gridx = 1;
-        gbc.gridy = 3;
+        gbc.gridy = 4;
         templateDescription.setForeground(new Color(0x555555));
         options.add(templateDescription, gbc);
 
         modular.setText(NbBundle.getMessage(JavaFxProjectPanel.class, "LBL_Modular"));
         gbc.gridx = 0;
-        gbc.gridy = 4;
+        gbc.gridy = 5;
         gbc.gridwidth = 2;
         options.add(modular, gbc);
         return options;
@@ -182,6 +185,7 @@ final class JavaFxProjectPanel extends JPanel {
         javaFxVersionField.getDocument().addDocumentListener(documentListener);
 
         javaVersion.addActionListener(event -> fireChange());
+        buildSystem.addActionListener(event -> fireChange());
         template.addActionListener(event -> {
             updateTemplateDescription();
             fireChange();
@@ -253,6 +257,7 @@ final class JavaFxProjectPanel extends JPanel {
             versionField.setText(Naming.DEFAULT_VERSION);
             javaVersion.setSelectedItem(JavaFxSettings.javaVersion());
             javaFxVersionField.setText(JavaFxSettings.javaFxVersion());
+            buildSystem.setSelectedItem(JavaFxSettings.buildSystem());
             template.setSelectedItem(JavaFxSettings.template());
             modular.setSelected(JavaFxSettings.modular());
             lastAutoArtifact = Naming.defaultArtifactId(nameField.getText());
@@ -276,6 +281,7 @@ final class JavaFxProjectPanel extends JPanel {
             packageField.setText(spec.packageName());
             javaVersion.setSelectedItem(spec.javaVersion());
             javaFxVersionField.setText(spec.javaFxVersion());
+            buildSystem.setSelectedItem(spec.buildSystem());
             template.setSelectedItem(spec.template());
             modular.setSelected(spec.modular());
             lastAutoArtifact = spec.artifactId();
@@ -316,6 +322,7 @@ final class JavaFxProjectPanel extends JPanel {
 
     JavaFxProjectSpec spec() {
         Integer selectedJava = (Integer) javaVersion.getSelectedItem();
+        BuildSystem selectedBuildSystem = (BuildSystem) buildSystem.getSelectedItem();
         JavaFxTemplate selectedTemplate = (JavaFxTemplate) template.getSelectedItem();
         return new JavaFxProjectSpec(
                 nameField.getText() == null ? "" : nameField.getText().trim(),
@@ -326,7 +333,8 @@ final class JavaFxProjectPanel extends JPanel {
                 selectedJava == null ? 21 : selectedJava,
                 javaFxVersionField.getText() == null ? "" : javaFxVersionField.getText().trim(),
                 selectedTemplate == null ? JavaFxTemplate.FXML : selectedTemplate,
-                modular.isSelected());
+                modular.isSelected(),
+                selectedBuildSystem == null ? BuildSystem.MAVEN : selectedBuildSystem);
     }
 
     List<String> validationErrors() {

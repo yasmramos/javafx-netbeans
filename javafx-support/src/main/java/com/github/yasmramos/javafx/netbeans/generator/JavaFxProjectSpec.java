@@ -14,7 +14,15 @@ public record JavaFxProjectSpec(
         int javaVersion,
         String javaFxVersion,
         JavaFxTemplate template,
-        boolean modular) {
+        boolean modular,
+        BuildSystem buildSystem) {
+
+    public JavaFxProjectSpec(String name, String groupId, String artifactId, String version,
+            String packageName, int javaVersion, String javaFxVersion, JavaFxTemplate template,
+            boolean modular) {
+        this(name, groupId, artifactId, version, packageName, javaVersion, javaFxVersion,
+                template, modular, BuildSystem.MAVEN);
+    }
 
     public JavaFxProjectSpec {
         Objects.requireNonNull(name, "name");
@@ -24,6 +32,7 @@ public record JavaFxProjectSpec(
         Objects.requireNonNull(packageName, "packageName");
         Objects.requireNonNull(javaFxVersion, "javaFxVersion");
         Objects.requireNonNull(template, "template");
+        Objects.requireNonNull(buildSystem, "buildSystem");
     }
 
     /** Directory name created below the chosen location. */
@@ -55,7 +64,20 @@ public record JavaFxProjectSpec(
         return modular ? packageName + "/" + className : className;
     }
 
+    /** Main class in the form expected by {@code java} and Ant. */
+    public String plainMainClass() {
+        return packageName + ".App";
+    }
+
     public boolean usesFxml() {
         return template == JavaFxTemplate.FXML;
+    }
+
+    public boolean usesMaven() {
+        return buildSystem == BuildSystem.MAVEN;
+    }
+
+    public boolean usesAnt() {
+        return buildSystem == BuildSystem.ANT;
     }
 }
