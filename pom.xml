@@ -24,7 +24,7 @@
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <maven.compiler.release>17</maven.compiler.release>
-        <netbeans.version>RELEASE250</netbeans.version>
+        <netbeans.version>RELEASE320</netbeans.version>
         <nbm.plugin.version>14.5</nbm.plugin.version>
         <junit.version>5.11.4</junit.version>
     </properties>
@@ -90,6 +90,12 @@
             <id>netbeans-25</id>
             <properties>
                 <netbeans.version>RELEASE250</netbeans.version>
+            </properties>
+        </profile>
+        <profile>
+            <id>netbeans-32</id>
+            <properties>
+                <netbeans.version>RELEASE320</netbeans.version>
             </properties>
         </profile>
     </profiles>
