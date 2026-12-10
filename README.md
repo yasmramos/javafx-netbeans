@@ -131,7 +131,7 @@ El primer `ant run` descarga los JARs de JavaFX en `lib/javafx/<plataforma>` y l
 3. Revisa la carpeta del proyecto, el paquete y el nombre de la clase.
 4. Pulsa `Finish`.
 
-Se crean en el `sourceDirectory` principal y en el primer directorio de recursos existente. El asistente tiene en cuenta `<resources>`, los perfiles activos y los directorios añadidos con `build-helper-maven-plugin`; por defecto:
+Se crean en el `sourceDirectory` principal y en el primer directorio de recursos existente. El asistente tiene en cuenta `<resources>`, los perfiles activos y los directorios declarados por plugins; por defecto:
 
 ```text
 src/main/java/<paquete>/<Clase>Controller.java
@@ -218,7 +218,7 @@ También se ha verificado manualmente que:
 ## Limitaciones
 
 - La plantilla Ant descarga los JARs de JavaFX desde Maven Central en el primer build y requiere conexión a Internet. El asistente `New JavaFX FXML Document...` y las acciones `Run/Debug/Stop JavaFX Application` siguen siendo específicos de proyectos Maven; en un proyecto Ant usa `ant run` o las acciones de NetBeans.
-- El asistente FXML resuelve `<sourceDirectory>`, `<resources>`, `build-helper-maven-plugin` (`add-source`/`add-resource`), POMs padre (`relativePath` o repositorio local) y perfiles activados por `activeByDefault`, propiedades, archivos, JDK u OS. No conoce perfiles activados solo con `-P` ni directorios calculados por otros plugins.
+- El asistente FXML resuelve `<sourceDirectory>`, `<resources>`, POMs padre (`relativePath` o repositorio local) y perfiles activados por `activeByDefault`, propiedades, archivos, JDK u OS. También lee perfiles activados con `-P` desde `.mvn/maven.config`, `MAVEN_ARGS` y `settings.xml`, la configuración de NetBeans (`profiles.xml`, `nb-configuration.xml` y `nbproject/private/private.xml`) y detecta raíces declaradas por plugins mediante `<sources>`, `<sourceDirectory>`, `<sourceRoot>`, `<generatedSourcesDirectory>`, `<resources>` y `<resourceDirectory>`, incluidos `output`/`outputDirectory` en plugins de generación de código. Las raíces generadas que ya existen en `target/generated-sources` y `target/generated-test-sources` también se incorporan. Solo queda fuera lo que no está persistido en disco o se genera fuera de esas carpetas sin declararlo en la configuración del plugin.
 - El diseñador carga los controles personalizados del classpath de ejecución del proyecto abierto, tanto desde `target/classes` como desde los JARs de sus dependencias: las clases públicas que extienden `Node`, tienen constructor público sin argumentos y están compiladas aparecen en la sección `Custom` de la biblioteca, y la vista previa resuelve sus clases con el mismo classloader. Los cambios en el proyecto requieren recompilar y volver a abrir el diseñador para refrescar la biblioteca.
 - El `.nbm` del diseñador incluye las librerías nativas de JavaFX de la plataforma de compilación. Para distribuir en varios sistemas operativos hay que generar un paquete en cada uno.
 - El módulo está compilado contra `RELEASE250`; otras versiones de NetBeans pueden requerir ajustar `netbeans.version`.
