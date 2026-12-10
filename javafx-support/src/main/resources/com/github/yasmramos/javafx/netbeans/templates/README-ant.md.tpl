@@ -20,6 +20,17 @@ ant run
 ant jar
 ```
 
+To debug, run `ant debug` and attach the IDE debugger to the port in
+`javafx.debug.port` (5005 by default):
+
+```bash
+ant -Djavafx.debug.port=5005 debug
+```
+
+`ant run` accepts `-Djavafx.args=...`, `-Djavafx.vmargs=...` and
+`-Djavafx.working.dir=...` to pass program arguments, JVM options and the
+working directory to the application.
+
 The first build downloads the JavaFX {{javafxVersion}} jars for {{javafxPlatform}}
 into `lib/javafx/{{javafxPlatform}}`. Set `-Djavafx.version=...` or edit
 `build.xml` to use another JavaFX version.

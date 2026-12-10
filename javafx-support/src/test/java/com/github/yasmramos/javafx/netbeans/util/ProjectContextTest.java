@@ -93,6 +93,19 @@ class ProjectContextTest {
         assertEquals("com.example.ui", ProjectContext.packageName(folder));
     }
 
+    @Test
+    void detectsPackageFromAntSourceRoot() throws Exception {
+        Files.createDirectories(projectRoot.resolve("src/com/example/ui"));
+        Files.createDirectories(projectRoot.resolve("resources"));
+        Files.writeString(projectRoot.resolve("build.xml"), "<project/>");
+
+        FileObject folder = fileObject("src/com/example/ui");
+
+        assertEquals(projectRoot.toAbsolutePath().normalize(),
+                ProjectContext.projectRoot(folder));
+        assertEquals("com.example.ui", ProjectContext.packageName(folder));
+    }
+
     private FileObject fileObject(String path) throws Exception {
         LocalFileSystem filesystem = new LocalFileSystem();
         filesystem.setRootDirectory(projectRoot.toFile());

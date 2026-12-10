@@ -1,7 +1,7 @@
 package com.github.yasmramos.javafx.netbeans.util;
 
 import com.github.yasmramos.javafx.netbeans.generator.JavaNames;
-import com.github.yasmramos.javafx.netbeans.generator.MavenProjectLayout;
+import com.github.yasmramos.javafx.netbeans.generator.ProjectLayout;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -11,7 +11,7 @@ import org.openide.filesystems.FileObject;
 import org.openide.filesystems.FileUtil;
 
 /**
- * Derives Maven project roots and package names from the current selection.
+ * Derives project roots and package names from the current selection.
  */
 public final class ProjectContext {
 
@@ -25,6 +25,8 @@ public final class ProjectContext {
         }
         for (Path current = start; current != null; current = current.getParent()) {
             if (Files.isRegularFile(current.resolve("pom.xml"))
+                    || Files.isRegularFile(current.resolve("build.xml"))
+                    || Files.isRegularFile(current.resolve("nbproject/project.xml"))
                     || Files.isDirectory(current.resolve("src/main/java"))) {
                 return current;
             }
@@ -38,7 +40,7 @@ public final class ProjectContext {
         if (folder == null || root == null) {
             return "";
         }
-        MavenProjectLayout layout = MavenProjectLayout.forProject(root);
+        ProjectLayout layout = ProjectLayout.forProject(root);
         List<Path> roots = new ArrayList<>();
         roots.addAll(layout.sourceRoots());
         roots.addAll(layout.resourceRoots());

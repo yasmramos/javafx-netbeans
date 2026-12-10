@@ -1,5 +1,7 @@
 package com.github.yasmramos.javafx.netbeans.project;
 
+import com.github.yasmramos.javafx.netbeans.generator.BuildSystem;
+import com.github.yasmramos.javafx.netbeans.generator.ProjectLayout;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -14,12 +16,13 @@ import java.util.stream.Stream;
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
 import org.w3c.dom.Document;
+import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
 import org.xml.sax.helpers.DefaultHandler;
 
 /**
- * Detects JavaFX Maven projects and their main class without depending on the
- * Maven or Java project APIs.
+ * Detects JavaFX Maven and Ant projects and their main class without depending
+ * on the Maven or Java project APIs.
  */
 public final class JavaFxProjectDetector {
 
@@ -35,16 +38,23 @@ public final class JavaFxProjectDetector {
     /**
      * Result of inspecting a project directory.
      */
-    public record ProjectInfo(boolean javaFx, String mainClass, String moduleName, String javaFxVersion) {
+    public record ProjectInfo(boolean javaFx, String mainClass, String moduleName,
+            String javaFxVersion, BuildSystem buildSystem) {
 
         public ProjectInfo {
             mainClass = mainClass == null ? "" : mainClass.trim();
             moduleName = moduleName == null ? "" : moduleName.trim();
             javaFxVersion = javaFxVersion == null ? "" : javaFxVersion.trim();
+            buildSystem = buildSystem == null ? BuildSystem.MAVEN : buildSystem;
+        }
+
+        public ProjectInfo(boolean javaFx, String mainClass, String moduleName,
+                String javaFxVersion) {
+            this(javaFx, mainClass, moduleName, javaFxVersion, BuildSystem.MAVEN);
         }
 
         public static ProjectInfo notJavaFx() {
-            return new ProjectInfo(false, "", "", "");
+            return new ProjectInfo(false, "", "", "", BuildSystem.MAVEN);
         }
     }
 
@@ -52,52 +62,118 @@ public final class JavaFxProjectDetector {
         return inspect(projectRoot).javaFx();
     }
 
+    public static BuildSystem buildSystem(Path projectRoot) {
+        if (projectRoot == null) {
+            return BuildSystem.MAVEN;
+        }
+        Path root = projectRoot.toAbsolutePath().normalize();
+        if (Files.isRegularFile(root.resolve("pom.xml"))) {
+            return BuildSystem.MAVEN;
+        }
+        return isAntProject(root) ? BuildSystem.ANT : BuildSystem.MAVEN;
+    }
+
     public static ProjectInfo inspect(Path projectRoot) {
         if (projectRoot == null || !Files.isDirectory(projectRoot)) {
             return ProjectInfo.notJavaFx();
         }
 
-        PomInfo pom = readPom(projectRoot.resolve("pom.xml"));
-        if (!pom.javaFx() && !hasJavaFxSources(projectRoot)) {
+        Path root = projectRoot.toAbsolutePath().normalize();
+        PomInfo pom = readPom(root.resolve("pom.xml"));
+        AntInfo ant = readAnt(root.resolve("build.xml"));
+        if (!pom.javaFx() && !ant.javaFx() && !hasJavaFxSources(root)) {
             return ProjectInfo.notJavaFx();
         }
 
-        String moduleName = pom.moduleName().isBlank() ? moduleName(projectRoot) : pom.moduleName();
+        BuildSystem buildSystem = buildSystem(root);
+        String moduleName = pom.moduleName().isBlank() ? moduleName(root) : pom.moduleName();
         String mainClass = pom.mainClass();
+        if (mainClass.isBlank() && buildSystem == BuildSystem.ANT) {
+            mainClass = ant.mainClass();
+        }
         if (mainClass.isBlank()) {
-            String scanned = findMainClass(projectRoot);
+            String scanned = findMainClass(root);
             if (!scanned.isBlank()) {
-                mainClass = moduleName.isBlank() ? scanned : moduleName + "/" + scanned;
+                mainClass = buildSystem == BuildSystem.MAVEN && !moduleName.isBlank()
+                        ? moduleName + "/" + scanned : scanned;
             }
         }
-        return new ProjectInfo(true, mainClass, moduleName, pom.javaFxVersion());
+        String javaFxVersion = pom.javaFxVersion();
+        if (javaFxVersion.isBlank() && buildSystem == BuildSystem.ANT) {
+            javaFxVersion = ant.javaFxVersion();
+        }
+        return new ProjectInfo(true, mainClass, moduleName, javaFxVersion, buildSystem);
     }
 
     private record PomInfo(boolean javaFx, String mainClass, String moduleName, String javaFxVersion) {
+    }
+
+    private record AntInfo(boolean javaFx, String mainClass, String javaFxVersion) {
     }
 
     private static PomInfo readPom(Path pom) {
         if (!Files.isRegularFile(pom)) {
             return new PomInfo(false, "", "", "");
         }
-        try (InputStream input = Files.newInputStream(pom)) {
-            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-            factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
-            factory.setFeature("http://xml.org/sax/features/external-general-entities", false);
-            factory.setFeature("http://xml.org/sax/features/external-parameter-entities", false);
-            factory.setXIncludeAware(false);
-            factory.setExpandEntityReferences(false);
-            DocumentBuilder builder = factory.newDocumentBuilder();
-            builder.setErrorHandler(new DefaultHandler());
-            Document document = builder.parse(input);
+        try {
+            Document document = parse(pom);
             String text = document.getDocumentElement().getTextContent();
             boolean javaFx = text.contains("org.openjfx")
                     || text.contains("javafx-maven-plugin")
                     || text.contains("javafx-controls")
                     || text.contains("javafx-fxml");
-            return new PomInfo(javaFx, firstText(document, "mainClass"), "", firstText(document, "javafx.version"));
+            return new PomInfo(javaFx, firstText(document, "mainClass"), "",
+                    firstText(document, "javafx.version"));
         } catch (Exception ex) {
             return new PomInfo(false, "", "", "");
+        }
+    }
+
+    private static AntInfo readAnt(Path buildXml) {
+        if (!Files.isRegularFile(buildXml)) {
+            return new AntInfo(false, "", "");
+        }
+        try {
+            Document document = parse(buildXml);
+            String text = document.getDocumentElement().getTextContent();
+            String mainClass = "";
+            String javaFxVersion = "";
+            NodeList properties = document.getElementsByTagName("property");
+            for (int i = 0; i < properties.getLength(); i++) {
+                Element property = (Element) properties.item(i);
+                String name = property.getAttribute("name");
+                String value = property.getAttribute("value");
+                if (value.isBlank()) {
+                    value = property.getTextContent();
+                }
+                if ("main.class".equals(name)) {
+                    mainClass = value.trim();
+                } else if ("javafx.version".equals(name)) {
+                    javaFxVersion = value.trim();
+                }
+            }
+            boolean javaFx = text.contains("org.openjfx")
+                    || text.contains("javafx.version")
+                    || text.contains("javafx.modules")
+                    || text.contains("javafx-controls")
+                    || text.contains("javafx-fxml");
+            return new AntInfo(javaFx, mainClass, javaFxVersion);
+        } catch (Exception ex) {
+            return new AntInfo(false, "", "");
+        }
+    }
+
+    private static Document parse(Path file) throws Exception {
+        DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+        factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+        factory.setFeature("http://xml.org/sax/features/external-general-entities", false);
+        factory.setFeature("http://xml.org/sax/features/external-parameter-entities", false);
+        factory.setXIncludeAware(false);
+        factory.setExpandEntityReferences(false);
+        DocumentBuilder builder = factory.newDocumentBuilder();
+        builder.setErrorHandler(new DefaultHandler());
+        try (InputStream input = Files.newInputStream(file)) {
+            return builder.parse(input);
         }
     }
 
@@ -106,38 +182,70 @@ public final class JavaFxProjectDetector {
         return nodes.getLength() == 0 ? "" : nodes.item(0).getTextContent().trim();
     }
 
+    private static boolean isAntProject(Path projectRoot) {
+        return Files.isRegularFile(projectRoot.resolve("build.xml"))
+                || Files.isRegularFile(projectRoot.resolve("nbproject/project.xml"));
+    }
+
     private static boolean hasJavaFxSources(Path projectRoot) {
-        Path moduleInfo = projectRoot.resolve("src/main/java/module-info.java");
-        return Files.isRegularFile(moduleInfo) && read(moduleInfo).contains("javafx");
+        boolean maven = Files.isRegularFile(projectRoot.resolve("pom.xml"));
+        for (Path sourceRoot : ProjectLayout.forProject(projectRoot).sourceRoots()) {
+            Path moduleInfo = sourceRoot.resolve("module-info.java");
+            if (Files.isRegularFile(moduleInfo) && read(moduleInfo).contains("javafx")) {
+                return true;
+            }
+            if (maven || !Files.isDirectory(sourceRoot)) {
+                continue;
+            }
+            try (Stream<Path> files = Files.walk(sourceRoot)) {
+                if (files.filter(Files::isRegularFile)
+                        .filter(file -> file.getFileName().toString().endsWith(".java"))
+                        .filter(file -> !file.getFileName().toString().equals("module-info.java"))
+                        .anyMatch(file -> {
+                            String source = read(file);
+                            return source.contains("javafx.") || APPLICATION.matcher(source).find();
+                        })) {
+                    return true;
+                }
+            } catch (IOException ex) {
+                // Try the next source root.
+            }
+        }
+        return false;
     }
 
     private static String moduleName(Path projectRoot) {
-        Path moduleInfo = projectRoot.resolve("src/main/java/module-info.java");
-        if (!Files.isRegularFile(moduleInfo)) {
-            return "";
+        for (Path sourceRoot : ProjectLayout.forProject(projectRoot).sourceRoots()) {
+            Path moduleInfo = sourceRoot.resolve("module-info.java");
+            if (Files.isRegularFile(moduleInfo)) {
+                Matcher matcher = MODULE_NAME.matcher(read(moduleInfo));
+                if (matcher.find()) {
+                    return matcher.group(1);
+                }
+            }
         }
-        Matcher matcher = MODULE_NAME.matcher(read(moduleInfo));
-        return matcher.find() ? matcher.group(1) : "";
+        return "";
     }
 
     private static String findMainClass(Path projectRoot) {
-        Path sourceRoot = projectRoot.resolve("src/main/java");
-        if (!Files.isDirectory(sourceRoot)) {
-            return "";
-        }
         List<String> candidates = new ArrayList<>();
-        try (Stream<Path> files = Files.walk(sourceRoot)) {
-            files.filter(Files::isRegularFile)
-                    .filter(file -> file.getFileName().toString().endsWith(".java"))
-                    .filter(file -> !file.getFileName().toString().equals("module-info.java"))
-                    .forEach(file -> {
-                        String source = read(file);
-                        if (APPLICATION.matcher(source).find() && MAIN_METHOD.matcher(source).find()) {
-                            candidates.add(qualifiedName(file, source));
-                        }
-                    });
-        } catch (IOException ex) {
-            return "";
+        for (Path sourceRoot : ProjectLayout.forProject(projectRoot).sourceRoots()) {
+            if (!Files.isDirectory(sourceRoot)) {
+                continue;
+            }
+            try (Stream<Path> files = Files.walk(sourceRoot)) {
+                files.filter(Files::isRegularFile)
+                        .filter(file -> file.getFileName().toString().endsWith(".java"))
+                        .filter(file -> !file.getFileName().toString().equals("module-info.java"))
+                        .forEach(file -> {
+                            String source = read(file);
+                            if (APPLICATION.matcher(source).find() && MAIN_METHOD.matcher(source).find()) {
+                                candidates.add(qualifiedName(file, source));
+                            }
+                        });
+            } catch (IOException ex) {
+                // Try the next source root.
+            }
         }
         candidates.sort(Comparator.comparing((String name) -> !name.endsWith(".App"))
                 .thenComparing(Comparator.naturalOrder()));

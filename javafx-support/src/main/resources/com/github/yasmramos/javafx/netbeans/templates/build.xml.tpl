@@ -10,6 +10,10 @@
     <property name="dist.dir" value="${basedir}/dist"/>
     <property name="main.class" value="{{plainMainClass}}"/>
     <property name="javafx.modules" value="{{javafxModules}}"/>
+    <property name="javafx.args" value=""/>
+    <property name="javafx.vmargs" value=""/>
+    <property name="javafx.working.dir" value="${basedir}"/>
+    <property name="javafx.debug.port" value="5005"/>
 
     <target name="detect-platform">
         <condition property="javafx.platform" value="win">
@@ -71,8 +75,24 @@
     </target>
 
     <target name="run" depends="compile">
-        <java classname="${main.class}" fork="true" failonerror="true">
+        <java classname="${main.class}" fork="true" failonerror="true"
+              dir="${javafx.working.dir}">
             <jvmarg line="--module-path ${javafx.lib} --add-modules ${javafx.modules}"/>
+            <jvmarg line="${javafx.vmargs}"/>
+            <arg line="${javafx.args}"/>
+            <classpath>
+                <pathelement location="${classes.dir}"/>
+            </classpath>
+        </java>
+    </target>
+
+    <target name="debug" depends="compile">
+        <java classname="${main.class}" fork="true" failonerror="true"
+              dir="${javafx.working.dir}">
+            <jvmarg line="--module-path ${javafx.lib} --add-modules ${javafx.modules}"/>
+            <jvmarg line="${javafx.vmargs}"/>
+            <jvmarg line="-agentlib:jdwp=transport=dt_socket,server=y,suspend=y,address=*:${javafx.debug.port}"/>
+            <arg line="${javafx.args}"/>
             <classpath>
                 <pathelement location="${classes.dir}"/>
             </classpath>

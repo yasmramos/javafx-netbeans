@@ -71,6 +71,21 @@ class FxmlDocumentGeneratorTest {
     }
 
     @Test
+    void generatesFxmlAndControllerInAntLayout() throws Exception {
+        Files.createDirectories(projectRoot.resolve("src"));
+        Files.createDirectories(projectRoot.resolve("resources"));
+        Files.writeString(projectRoot.resolve("build.xml"), "<project/>");
+
+        Path fxml = generator.generate(projectRoot, "com.example.ui", "LoginView");
+
+        Path controller = projectRoot.resolve("src/com/example/ui/LoginViewController.java");
+        assertTrue(Files.isRegularFile(fxml));
+        assertTrue(Files.isRegularFile(controller));
+        assertEquals(projectRoot.resolve("resources/com/example/ui/LoginView.fxml"), fxml);
+        assertTrue(Files.readString(fxml).contains("fx:controller=\"com.example.ui.LoginViewController\""));
+    }
+
+    @Test
     void refusesToOverwriteExistingFiles() throws Exception {
         createMavenLayout();
         generator.generate(projectRoot, "com.example.ui", "LoginView");

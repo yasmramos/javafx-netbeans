@@ -15,7 +15,7 @@ import java.util.stream.Stream;
 /**
  * Resolves the source and resource roots declared by a Maven project.
  */
-public final class MavenProjectLayout {
+public final class MavenProjectLayout implements ProjectLayout {
 
     private static final String DEFAULT_SOURCE = "src/main/java";
     private static final String DEFAULT_RESOURCES = "src/main/resources";

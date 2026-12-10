@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import com.github.yasmramos.javafx.netbeans.generator.BuildSystem;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -83,6 +84,82 @@ class JavaFxProjectDetectorTest {
         assertTrue(info.javaFx());
         assertEquals("com.example.demo", info.moduleName());
         assertEquals("com.example.demo/com.example.demo.App", info.mainClass());
+    }
+
+    @Test
+    void detectsJavaFxAntProjectAndMainClass() throws IOException {
+        Path root = Files.createDirectories(tempDir.resolve("ant-demo"));
+        write(root.resolve("build.xml"), """
+                <project name="demo">
+                    <property name="javafx.version" value="21.0.13"/>
+                    <property name="main.class" value="com.example.demo.App"/>
+                </project>
+                """);
+        write(root.resolve("src/com/example/demo/App.java"), """
+                package com.example.demo;
+
+                import javafx.application.Application;
+
+                public class App extends Application {
+                    public static void main(String[] args) {
+                        launch(args);
+                    }
+                }
+                """);
+
+        JavaFxProjectDetector.ProjectInfo info = JavaFxProjectDetector.inspect(root);
+
+        assertTrue(info.javaFx());
+        assertEquals(BuildSystem.ANT, info.buildSystem());
+        assertEquals("com.example.demo.App", info.mainClass());
+        assertEquals("21.0.13", info.javaFxVersion());
+    }
+
+    @Test
+    void keepsAntModularMainClassWithoutModulePrefix() throws IOException {
+        Path root = Files.createDirectories(tempDir.resolve("ant-modular"));
+        write(root.resolve("build.xml"), "<project name=\"demo\"/>");
+        write(root.resolve("src/module-info.java"), "module com.example.demo { requires javafx.controls; }");
+        write(root.resolve("src/com/example/demo/App.java"), """
+                package com.example.demo;
+
+                import javafx.application.Application;
+
+                public class App extends Application {
+                    public static void main(String[] args) {
+                        launch(args);
+                    }
+                }
+                """);
+
+        JavaFxProjectDetector.ProjectInfo info = JavaFxProjectDetector.inspect(root);
+
+        assertEquals(BuildSystem.ANT, info.buildSystem());
+        assertEquals("com.example.demo", info.moduleName());
+        assertEquals("com.example.demo.App", info.mainClass());
+    }
+
+    @Test
+    void detectsAntMainClassFromSourceWhenBuildFileHasNoProperty() throws IOException {
+        Path root = Files.createDirectories(tempDir.resolve("ant-scan"));
+        write(root.resolve("build.xml"), "<project name=\"demo\"><target name=\"run\"/></project>");
+        write(root.resolve("src/com/example/demo/App.java"), """
+                package com.example.demo;
+
+                import javafx.application.Application;
+
+                public class App extends Application {
+                    public static void main(String[] args) {
+                        launch(args);
+                    }
+                }
+                """);
+
+        JavaFxProjectDetector.ProjectInfo info = JavaFxProjectDetector.inspect(root);
+
+        assertTrue(info.javaFx());
+        assertEquals(BuildSystem.ANT, info.buildSystem());
+        assertEquals("com.example.demo.App", info.mainClass());
     }
 
     @Test

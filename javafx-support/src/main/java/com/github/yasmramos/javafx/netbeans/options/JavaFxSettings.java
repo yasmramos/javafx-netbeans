@@ -3,6 +3,7 @@ package com.github.yasmramos.javafx.netbeans.options;
 import com.github.yasmramos.javafx.netbeans.generator.BuildSystem;
 import com.github.yasmramos.javafx.netbeans.generator.JavaFxTemplate;
 import com.github.yasmramos.javafx.netbeans.generator.Naming;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.prefs.Preferences;
 import org.openide.util.NbPreferences;
@@ -19,6 +20,7 @@ public final class JavaFxSettings {
     private static final String KEY_MODULAR = "modular";
     private static final String KEY_LAST_LOCATION = "last.location";
     private static final String KEY_MAVEN_EXECUTABLE = "maven.executable";
+    private static final String KEY_ANT_EXECUTABLE = "ant.executable";
 
     private JavaFxSettings() {
     }
@@ -100,5 +102,44 @@ public final class JavaFxSettings {
 
     public static void setMavenExecutable(String value) {
         preferences().put(KEY_MAVEN_EXECUTABLE, value == null ? "" : value.trim());
+    }
+
+    public static String antExecutable() {
+        String value = preferences().get(KEY_ANT_EXECUTABLE, "");
+        return value == null || value.isBlank() ? defaultAntExecutable() : value.trim();
+    }
+
+    private static String defaultAntExecutable() {
+        String home = System.getProperty("netbeans.home");
+        String dirs = System.getProperty("netbeans.dirs");
+        StringBuilder candidates = new StringBuilder();
+        if (home != null) {
+            candidates.append(home);
+        }
+        if (dirs != null) {
+            for (String dir : dirs.split(java.io.File.pathSeparator)) {
+                if (candidates.length() > 0) {
+                    candidates.append(java.io.File.pathSeparator);
+                }
+                candidates.append(dir);
+            }
+        }
+        for (String dir : candidates.toString().split(java.io.File.pathSeparator)) {
+            if (dir.isBlank()) {
+                continue;
+            }
+            Path base = Path.of(dir, "extide", "ant", "bin");
+            for (String name : new String[]{"ant", "ant.bat"}) {
+                Path ant = base.resolve(name);
+                if (Files.isRegularFile(ant)) {
+                    return ant.toString();
+                }
+            }
+        }
+        return "ant";
+    }
+
+    public static void setAntExecutable(String value) {
+        preferences().put(KEY_ANT_EXECUTABLE, value == null ? "" : value.trim());
     }
 }

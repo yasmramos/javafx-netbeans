@@ -7,11 +7,11 @@ Módulo para Apache NetBeans que añade soporte de JavaFX: un asistente de proye
 ## Características
 
 - **New JavaFX Project...**: crea un proyecto Maven o Ant listo para JavaFX con plantilla básica o FXML, empaquetado modular (`module-info.java`) o classpath.
-- **New JavaFX FXML Document...**: crea `<Clase>.fxml` y `<Clase>Controller.java` dentro de un proyecto Maven existente y abre el FXML en el editor.
-- **Run / Debug / Stop JavaFX Application**: acciones en el menú contextual del proyecto Maven. Run ejecuta `mvn javafx:run`; Debug arranca la aplicación suspendida con JDWP; Stop termina el proceso y sus hijos.
+- **New JavaFX FXML Document...**: crea `<Clase>.fxml` y `<Clase>Controller.java` dentro de un proyecto Maven o Ant existente y abre el FXML en el editor. En Ant usa `src/` y `resources/` (o los directorios declarados en `nbproject/project.xml`).
+- **Run / Debug / Stop JavaFX Application**: acciones en el menú contextual de proyectos Maven y Ant. Run ejecuta `mvn javafx:run` o `ant run`; Debug arranca la aplicación suspendida con JDWP; Stop termina el proceso y sus hijos.
 - **Diseñador FXML integrado**: abre un `.fxml` en una pestaña de diseño basada en Gluon Scene Builder Kit, con biblioteca de controles, jerarquía, inspector y sincronización bidireccional con el editor de código.
 - **Project Properties > JavaFX**: clase principal, opciones VM, argumentos del programa, directorio de trabajo y puerto de depuración por proyecto (`.javafx.properties`).
-- **Tools > Options > Advanced > JavaFX**: versión de Java, versión de JavaFX, sistema de compilación, ejecutable de Maven, plantilla y modo modular por defecto.
+- **Tools > Options > Advanced > JavaFX**: versión de Java, versión de JavaFX, sistema de compilación, ejecutables de Maven y Ant, plantilla y modo modular por defecto.
 - Empaquetado `.nbm` instalable en NetBeans.
 
 ![Asistente de documento FXML](docs/fxml-wizard.png)
@@ -168,7 +168,7 @@ cd mi-app
 ant run
 ```
 
-El primer `ant run` descarga los JARs de JavaFX en `lib/javafx/<plataforma>` y los usa como module path. `ant jar` genera `dist/mi-app.jar`. NetBeans abre el proyecto como proyecto Ant libre y expone las acciones `Build`, `Clean` y `Run`.
+El primer `ant run` descarga los JARs de JavaFX en `lib/javafx/<plataforma>` y los usa como module path. `ant jar` genera `dist/mi-app.jar`. NetBeans abre el proyecto como proyecto Ant libre y expone `Build`, `Clean`, `Run` y las acciones del plugin `Run / Debug / Stop JavaFX Application`.
 
 ### Nuevo documento FXML
 
@@ -177,14 +177,16 @@ El primer `ant run` descarga los JARs de JavaFX en `lib/javafx/<plataforma>` y l
 3. Revisa la carpeta del proyecto, el paquete y el nombre de la clase.
 4. Pulsa `Finish`.
 
-Se crean en el `sourceDirectory` principal y en el primer directorio de recursos existente. El asistente tiene en cuenta `<resources>`, los perfiles activos y los directorios declarados por plugins; por defecto:
+Se crean en la raíz de fuentes principal y en el primer directorio de recursos existente. El asistente tiene en cuenta `<resources>`, los perfiles activos y los directorios declarados por plugins; por defecto:
 
 ```text
-src/main/java/<paquete>/<Clase>Controller.java
-src/main/resources/<paquete>/<Clase>.fxml
+Maven: src/main/java/<paquete>/<Clase>Controller.java
+Maven: src/main/resources/<paquete>/<Clase>.fxml
+Ant:   src/<paquete>/<Clase>Controller.java
+Ant:   resources/<paquete>/<Clase>.fxml
 ```
 
-Si el POM, un POM padre o un perfil activo definen otros directorios, el asistente los respeta.
+Si el POM, un POM padre, un perfil activo o `nbproject/project.xml` definen otros directorios, el asistente los respeta.
 
 El FXML generado referencia el controlador y el controlador incluye un manejador `onAction` de ejemplo. El documento se abre automáticamente en el editor.
 
@@ -206,23 +208,25 @@ Cambio entre el editor FXML y el diseñador:
 
 ### Ejecutar y depurar un proyecto existente
 
-1. Abre un proyecto Maven que declare JavaFX (`org.openjfx`) y `javafx-maven-plugin`.
+1. Abre un proyecto Maven que declare JavaFX (`org.openjfx`) y `javafx-maven-plugin`, o un proyecto Ant con un `build.xml` que compile JavaFX.
 2. Haz clic derecho sobre el proyecto y elige `Run JavaFX Application`, `Debug JavaFX Application` o `Stop JavaFX Application`.
 3. La salida del proceso aparece en la ventana `Output > JavaFX`.
 4. Debug arranca la aplicación con `suspend=y` en el puerto configurado (5005 por defecto). Adjunta el depurador con `Debug > Attach Debugger...` al mismo puerto.
 
-La clase principal se detecta desde `<mainClass>` del POM o, si falta, desde `module-info.java` y las clases que extienden `Application`. Puedes sobrescribirla en `Project Properties > JavaFX`. Las opciones VM y el agente JDWP se inyectan en un POM temporal (`.javafx-pom-*.xml`, ignorado por Git) para que `javafx:run` siga gestionando el module path de JavaFX.
+La clase principal se detecta desde `<mainClass>` del POM, la propiedad `main.class` del `build.xml` o, si faltan, desde `module-info.java` y las clases que extienden `Application`. Puedes sobrescribirla en `Project Properties > JavaFX`.
+
+En Maven, las opciones VM y el agente JDWP se inyectan en un POM temporal (`.javafx-pom-*.xml`, ignorado por Git) para que `javafx:run` siga gestionando el module path de JavaFX. En Ant se pasan como propiedades (`javafx.vmargs`, `javafx.args`, `javafx.working.dir` y `javafx.debug.port`). Los `build.xml` antiguos que no tengan target `debug` reciben un build temporal (`.javafx-ant-*.xml`) que importa el original y reutiliza sus targets `compile` y propiedades estándar.
 
 ### Preferencias
 
-`Tools > Options > Advanced > JavaFX` permite cambiar los valores que el asistente de proyecto propone por defecto, incluidos el sistema de compilación y el ejecutable de Maven (`mvn` por defecto). Las preferencias se guardan con `NbPreferences` en el espacio del módulo.
+`Tools > Options > Advanced > JavaFX` permite cambiar los valores que el asistente de proyecto propone por defecto, incluidos el sistema de compilación y los ejecutables de Maven (`mvn` por defecto) y Ant (`ant` o el incluido en NetBeans por defecto). Las preferencias se guardan con `NbPreferences` en el espacio del módulo.
 
 ## Arquitectura
 
 | Paquete / módulo | Responsabilidad |
 | --- | --- |
 | `generator` | Lógica pura de JDK: plantillas, validación, generación de proyectos y documentos. Se prueba sin arrancar NetBeans. |
-| `project` | Detección de proyectos JavaFX, ajustes por proyecto, comandos Maven, ejecución/depuración y panel de propiedades. |
+| `project` | Detección de proyectos JavaFX, ajustes por proyecto, comandos Maven y Ant, ejecución/depuración y panel de propiedades. |
 | `wizard` | Paneles y controladores de los asistentes. |
 | `actions` | Acciones del menú `File` y del menú contextual del proyecto. |
 | `options` | Panel de preferencias y persistencia con `NbPreferences`. |
@@ -248,7 +252,7 @@ Incluye pruebas unitarias de:
 - generación de documentos FXML y controladores,
 - detección de proyectos JavaFX y clase principal,
 - persistencia de ajustes por proyecto,
-- construcción de comandos Run/Debug y POM temporal,
+- construcción de comandos Run/Debug para Maven y Ant, y POM/build temporal,
 - carga de un FXML en el panel embebido de Scene Builder Kit (requiere pantalla o Xvfb).
 
 También se ha verificado manualmente que:
@@ -256,15 +260,15 @@ También se ha verificado manualmente que:
 - los proyectos generados compilan con `mvn package`,
 - la aplicación FXML generada arranca con `mvn javafx:run`,
 - los proyectos Ant generados compilan con `ant compile` y arrancan con `ant run`,
-- el comando generado para Debug arranca el listener JDWP en el puerto configurado,
-- las opciones VM se inyectan en el POM temporal sin romper el module path de JavaFX,
+- el comando generado para Debug arranca el listener JDWP en el puerto configurado, tanto en Maven como en Ant,
+- las opciones VM se pasan al POM o build temporal sin romper el module path de JavaFX,
 - el módulo carga en una aplicación NetBeans real,
 - los dos asistentes aparecen en `File` y generan archivos válidos.
 
 ## Limitaciones
 
-- La plantilla Ant descarga los JARs de JavaFX desde Maven Central en el primer build y requiere conexión a Internet. El asistente `New JavaFX FXML Document...` y las acciones `Run/Debug/Stop JavaFX Application` siguen siendo específicos de proyectos Maven; en un proyecto Ant usa `ant run` o las acciones de NetBeans.
-- El asistente FXML resuelve `<sourceDirectory>`, `<resources>`, POMs padre (`relativePath` o repositorio local) y perfiles activados por `activeByDefault`, propiedades, archivos, JDK u OS. También lee perfiles activados con `-P` desde `.mvn/maven.config`, `MAVEN_ARGS` y `settings.xml`, la configuración de NetBeans (`profiles.xml`, `nb-configuration.xml` y `nbproject/private/private.xml`) y detecta raíces declaradas por plugins mediante `<sources>`, `<sourceDirectory>`, `<sourceRoot>`, `<generatedSourcesDirectory>`, `<resources>` y `<resourceDirectory>`, incluidos `output`/`outputDirectory` en plugins de generación de código. Las raíces generadas que ya existen en `target/generated-sources` y `target/generated-test-sources` también se incorporan. Solo queda fuera lo que no está persistido en disco o se genera fuera de esas carpetas sin declararlo en la configuración del plugin.
+- La plantilla Ant descarga los JARs de JavaFX desde Maven Central en el primer build y requiere conexión a Internet. Las acciones de Ant usan el ejecutable configurado en `Tools > Options > Advanced > JavaFX` (`ant` o el incluido en NetBeans por defecto) y esperan los targets `compile`, `run` y `debug` del `build.xml` generado; un `build.xml` con nombres de target o propiedades no estándar puede requerir adaptación. En ese caso, `ant run` o las acciones nativas de NetBeans siguen disponibles.
+- En proyectos Ant, el asistente FXML usa `src/` y `resources/` o los valores de `src.dir` y `resources.dir` declarados en `nbproject/project.xml`. En proyectos Maven, el asistente FXML resuelve `<sourceDirectory>`, `<resources>`, POMs padre (`relativePath` o repositorio local) y perfiles activados por `activeByDefault`, propiedades, archivos, JDK u OS. También lee perfiles activados con `-P` desde `.mvn/maven.config`, `MAVEN_ARGS` y `settings.xml`, la configuración de NetBeans (`profiles.xml`, `nb-configuration.xml` y `nbproject/private/private.xml`) y detecta raíces declaradas por plugins mediante `<sources>`, `<sourceDirectory>`, `<sourceRoot>`, `<generatedSourcesDirectory>`, `<resources>` y `<resourceDirectory>`, incluidos `output`/`outputDirectory` en plugins de generación de código. Las raíces generadas que ya existen en `target/generated-sources` y `target/generated-test-sources` también se incorporan. Solo queda fuera lo que no está persistido en disco o se genera fuera de esas carpetas sin declararlo en la configuración del plugin.
 - El diseñador carga los controles personalizados del classpath de ejecución del proyecto abierto, tanto desde `target/classes` como desde los JARs de sus dependencias: las clases públicas que extienden `Node`, tienen constructor público sin argumentos y están compiladas aparecen en la sección `Custom` de la biblioteca, y la vista previa resuelve sus clases con el mismo classloader. Los cambios en el proyecto requieren recompilar y volver a abrir el diseñador para refrescar la biblioteca.
 - El `.nbm` del diseñador incluye las librerías nativas de JavaFX de una sola plataforma. `./package-platforms.sh` genera las variantes, pero las compiladas para otro sistema operativo no se ejecutan en el host de compilación; hay que probarlas en su plataforma antes de publicarlas.
 - El módulo se compila por defecto contra `RELEASE320`; los perfiles `netbeans-23`, `netbeans-24` y `netbeans-25` cubren `RELEASE230`, `RELEASE240` y `RELEASE250`. Otras versiones de NetBeans no están probadas.
