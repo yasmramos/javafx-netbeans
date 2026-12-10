@@ -72,4 +72,25 @@
             </plugins>
         </pluginManagement>
     </build>
+
+    <profiles>
+        <profile>
+            <id>netbeans-23</id>
+            <properties>
+                <netbeans.version>RELEASE230</netbeans.version>
+            </properties>
+        </profile>
+        <profile>
+            <id>netbeans-24</id>
+            <properties>
+                <netbeans.version>RELEASE240</netbeans.version>
+            </properties>
+        </profile>
+        <profile>
+            <id>netbeans-25</id>
+            <properties>
+                <netbeans.version>RELEASE250</netbeans.version>
+            </properties>
+        </profile>
+    </profiles>
 </project>

@@ -20,14 +20,16 @@ Módulo para Apache NetBeans que añade soporte de JavaFX: un asistente de proye
 
 - JDK 17 o superior para el módulo de soporte; el módulo del diseñador requiere JDK 21 o superior (probado con JDK 21).
 - Maven 3.9 o superior para los proyectos Maven generados; Apache Ant 1.10 o superior (incluido en NetBeans) para los proyectos Ant.
-- Apache NetBeans 25 (`RELEASE250`) o una versión compatible. El módulo se compila contra las APIs de `RELEASE250`.
+- Apache NetBeans 23, 24 o 25. Por defecto se compila contra NetBeans 25 (`RELEASE250`); los perfiles `netbeans-23` y `netbeans-24` usan `RELEASE230` y `RELEASE240`.
 - Para ejecutar los proyectos generados: JDK 17+ y JavaFX 21 (Maven descarga JavaFX automáticamente; la plantilla Ant lo descarga en el primer build).
 - El diseñador incluye Gluon Scene Builder Kit 24.0.0-RC1 y JavaFX 23.0.1. El `.nbm` generado contiene las librerías nativas de JavaFX de la plataforma de destino; `./package-platforms.sh` genera las variantes de Linux, macOS y Windows desde un solo host.
 
 ## Compilar
 
 ```bash
-mvn -B verify
+mvn -B verify                  # NetBeans 25 (por defecto)
+mvn -B -Pnetbeans-24 verify    # NetBeans 24
+mvn -B -Pnetbeans-23 verify    # NetBeans 23
 ```
 
 Los artefactos instalables quedan en:
@@ -36,6 +38,24 @@ Los artefactos instalables quedan en:
 javafx-support/target/javafx-support-0.1.0-SNAPSHOT.nbm
 javafx-designer/target/javafx-designer-0.1.0-SNAPSHOT.nbm
 ```
+
+El `.nbm` generado queda vinculado a la versión de NetBeans usada al compilar. Genera un paquete por cada versión que quieras distribuir.
+
+### Compatibilidad con NetBeans
+
+El perfil por defecto usa `RELEASE250` (NetBeans 25). Para compilar contra una versión anterior:
+
+```bash
+mvn -B -Pnetbeans-24 verify
+```
+
+También puedes sobrescribir la propiedad directamente, por ejemplo:
+
+```bash
+mvn -B -Dnetbeans.version=RELEASE240 verify
+```
+
+La compilación y las pruebas se han verificado con `RELEASE230`, `RELEASE240` y `RELEASE250`. El CI ejecuta la matriz `netbeans-23`/`netbeans-24` además del build por defecto con NetBeans 25.
 
 ### Empaquetado multiplataforma
 
@@ -82,7 +102,7 @@ En Linux sin entorno gráfico:
 xvfb-run -a ./javafx-support-app/target/javafxsupport/bin/javafxsupport
 ```
 
-El script `run-dev.sh` compila y arranca la aplicación con los flags de JVM que necesita NetBeans 25 sobre JDK 21.
+El script `run-dev.sh` compila y arranca la aplicación con los flags de JVM que necesita la versión de NetBeans seleccionada (25 por defecto) sobre JDK 21.
 
 > La aplicación de desarrollo incluye los clusters `platform`, `ide` y `harness`, pero no el soporte completo de proyectos Java/Maven. Para probar la apertura automática de proyectos generados, instala el `.nbm` en un NetBeans completo.
 
@@ -244,7 +264,7 @@ También se ha verificado manualmente que:
 - El asistente FXML resuelve `<sourceDirectory>`, `<resources>`, POMs padre (`relativePath` o repositorio local) y perfiles activados por `activeByDefault`, propiedades, archivos, JDK u OS. También lee perfiles activados con `-P` desde `.mvn/maven.config`, `MAVEN_ARGS` y `settings.xml`, la configuración de NetBeans (`profiles.xml`, `nb-configuration.xml` y `nbproject/private/private.xml`) y detecta raíces declaradas por plugins mediante `<sources>`, `<sourceDirectory>`, `<sourceRoot>`, `<generatedSourcesDirectory>`, `<resources>` y `<resourceDirectory>`, incluidos `output`/`outputDirectory` en plugins de generación de código. Las raíces generadas que ya existen en `target/generated-sources` y `target/generated-test-sources` también se incorporan. Solo queda fuera lo que no está persistido en disco o se genera fuera de esas carpetas sin declararlo en la configuración del plugin.
 - El diseñador carga los controles personalizados del classpath de ejecución del proyecto abierto, tanto desde `target/classes` como desde los JARs de sus dependencias: las clases públicas que extienden `Node`, tienen constructor público sin argumentos y están compiladas aparecen en la sección `Custom` de la biblioteca, y la vista previa resuelve sus clases con el mismo classloader. Los cambios en el proyecto requieren recompilar y volver a abrir el diseñador para refrescar la biblioteca.
 - El `.nbm` del diseñador incluye las librerías nativas de JavaFX de una sola plataforma. `./package-platforms.sh` genera las variantes, pero las compiladas para otro sistema operativo no se ejecutan en el host de compilación; hay que probarlas en su plataforma antes de publicarlas.
-- El módulo está compilado contra `RELEASE250`; otras versiones de NetBeans pueden requerir ajustar `netbeans.version`.
+- El módulo se compila por defecto contra `RELEASE250`; los perfiles `netbeans-23` y `netbeans-24` cubren `RELEASE230` y `RELEASE240`. Otras versiones de NetBeans no están probadas.
 
 ## Licencia
 
