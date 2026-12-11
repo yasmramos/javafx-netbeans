@@ -77,11 +77,14 @@ javafx-designer-0.1.0-SNAPSHOT-linux-aarch64.nbm
 javafx-designer-0.1.0-SNAPSHOT-mac.nbm
 javafx-designer-0.1.0-SNAPSHOT-mac-aarch64.nbm
 javafx-designer-0.1.0-SNAPSHOT-win.nbm
+SHA256SUMS
 ```
 
-Cada variante del diseñador contiene el clasificador de OpenJFX correspondiente (`-linux`, `-linux-aarch64`, `-mac`, `-mac-aarch64` o `-win`). El `.nbm` de `javafx-support` es común a todas las plataformas. El script omite las pruebas del diseñador para las variantes cruzadas; ejecuta `mvn -B verify` en el host y prueba cada `.nbm` en su sistema operativo antes de publicarlo.
+Verifica las descargas con `cd dist && sha256sum -c SHA256SUMS`.
 
-En GitHub Actions, el job `package-platforms` ejecuta este script al publicar un tag `v*` o al lanzar el workflow manualmente, y sube los seis `.nbm` como artefacto.
+Cada variante del diseñador contiene el clasificador de OpenJFX correspondiente (`-linux`, `-linux-aarch64`, `-mac`, `-mac-aarch64` o `-win`). El script comprueba que estén los seis módulos de JavaFX (`base`, `graphics`, `controls`, `fxml`, `swing` y `web`) y que no se haya colado un clasificador de otra plataforma. También verifica que el `.nbm` común de `javafx-support` incluya las clases del soporte Ant. El `.nbm` de `javafx-support` es común a todas las plataformas. El script omite las pruebas del diseñador para las variantes cruzadas; ejecuta `mvn -B verify` en el host y prueba cada `.nbm` en su sistema operativo antes de publicarlo.
+
+En GitHub Actions, el job `package-platforms` ejecuta este script al publicar un tag `v*` o al lanzar el workflow manualmente, y sube los seis `.nbm` y `SHA256SUMS` como artefacto.
 
 ## Instalar en NetBeans
 
