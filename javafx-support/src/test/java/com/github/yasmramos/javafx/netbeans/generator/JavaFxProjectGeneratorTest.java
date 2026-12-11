@@ -89,6 +89,9 @@ class JavaFxProjectGeneratorTest {
         assertTrue(build.contains("javafx-fxml-${javafx.version}-${javafx.platform}.jar"));
         assertTrue(build.contains("--add-modules ${javafx.modules}"));
         assertTrue(build.contains("value=\"com.example.demo.App\""));
+        assertTrue(build.contains("<target name=\"debug\""));
+        assertTrue(build.contains("javafx.args"));
+        assertTrue(build.contains("javafx.vmargs"));
 
         String project = Files.readString(root.resolve("nbproject/project.xml"));
         assertTrue(project.contains("org.netbeans.modules.ant.freeform"));

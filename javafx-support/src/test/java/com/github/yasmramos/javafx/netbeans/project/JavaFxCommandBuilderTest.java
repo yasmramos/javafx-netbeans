@@ -33,7 +33,7 @@ class JavaFxCommandBuilderTest {
                 "-Djavafx.workingDirectory=work",
                 "javafx:run"), command.arguments());
         assertEquals(projectRoot, command.workingDirectory());
-        assertNull(command.temporaryPom());
+        assertNull(command.temporaryFile());
     }
 
     @Test
@@ -47,12 +47,12 @@ class JavaFxCommandBuilderTest {
 
         int fileOption = command.arguments().indexOf("-f");
         assertTrue(fileOption >= 0);
-        assertEquals(command.temporaryPom().toString(), command.arguments().get(fileOption + 1));
+        assertEquals(command.temporaryFile().toString(), command.arguments().get(fileOption + 1));
         assertTrue(command.arguments().contains("-Djavafx.mainClass=com.example.demo/com.example.demo.App"));
         assertTrue(command.arguments().contains("-Djavafx.args=--name demo"));
         assertTrue(command.arguments().contains("javafx:run"));
 
-        String pom = Files.readString(command.temporaryPom());
+        String pom = Files.readString(command.temporaryFile());
         assertTrue(pom.contains("-agentlib:jdwp=transport=dt_socket,server=y,suspend=y,address=*:5006"));
         assertTrue(pom.contains("<option>-Xmx1g</option>"));
         assertTrue(pom.contains("<mainClass>com.example.App</mainClass>"));
@@ -67,8 +67,8 @@ class JavaFxCommandBuilderTest {
         JavaFxCommand command = JavaFxCommandBuilder.run(projectRoot, settings,
                 "com.example.App", "mvn");
 
-        assertNotNull(command.temporaryPom());
-        String pom = Files.readString(command.temporaryPom());
+        assertNotNull(command.temporaryFile());
+        String pom = Files.readString(command.temporaryFile());
         assertTrue(pom.contains("<option>-Xmx512m</option>"));
         assertFalse(pom.contains("-agentlib:jdwp"));
     }
@@ -101,6 +101,76 @@ class JavaFxCommandBuilderTest {
         assertEquals(List.of("-Dpath=C:\\temp", "-Ddir=C:\\Program Files"),
                 JavaFxCommandBuilder.splitVmOptions(
                         "-Dpath=C:\\temp -Ddir=\"C:\\Program Files\""));
+    }
+
+    @Test
+    void antRunUsesTheProjectBuildFileAndSettings() throws IOException {
+        Files.writeString(projectRoot.resolve("build.xml"),
+                "<project><target name=\"run\"/></project>");
+        JavaFxProjectSettings.Settings settings = new JavaFxProjectSettings.Settings(
+                "com.example.App", "-Xmx1g", "--name demo", "", 5006);
+
+        JavaFxCommand command = JavaFxCommandBuilder.antRun(projectRoot, settings,
+                "com.example.App", "ant");
+
+        assertEquals(List.of("ant", "-q", "-f",
+                projectRoot.resolve("build.xml").toString(),
+                "-Dmain.class=com.example.App",
+                "-Djavafx.args=--name demo",
+                "-Djavafx.working.dir=" + projectRoot,
+                "-Djavafx.vmargs=-Xmx1g",
+                "run"), command.arguments());
+        assertNull(command.temporaryFile());
+    }
+
+    @Test
+    void antDebugUsesAnExistingDebugTarget() throws IOException {
+        Files.writeString(projectRoot.resolve("build.xml"),
+                "<project><target name=\"debug\"/></project>");
+        JavaFxProjectSettings.Settings settings = new JavaFxProjectSettings.Settings(
+                "", "-Xmx1g", "--name demo", "", 5006);
+
+        JavaFxCommand command = JavaFxCommandBuilder.antDebug(projectRoot, settings,
+                "com.example.App", "ant");
+
+        assertNull(command.temporaryFile());
+        assertTrue(command.arguments().contains("-Djavafx.debug.port=5006"));
+        assertTrue(command.arguments().contains(
+                "-Djavafx.vmargs=-Xmx1g -agentlib:jdwp=transport=dt_socket,server=y,suspend=y,address=*:5006"));
+        assertEquals("debug", command.arguments().get(command.arguments().size() - 1));
+    }
+
+    @Test
+    void antDebugAddsATemporaryBuildFileWhenTheTargetIsMissing() throws IOException {
+        Files.writeString(projectRoot.resolve("build.xml"),
+                "<project><target name=\"run\"/></project>");
+        JavaFxProjectSettings.Settings settings = JavaFxProjectSettings.Settings.defaults();
+
+        JavaFxCommand command = JavaFxCommandBuilder.antDebug(projectRoot, settings,
+                "com.example.App", "ant");
+
+        assertNotNull(command.temporaryFile());
+        String build = Files.readString(command.temporaryFile());
+        assertTrue(build.contains("<import file=\"build.xml\"/>"));
+        assertTrue(build.contains("<target name=\"debug\""));
+        assertTrue(command.arguments().contains("-f"));
+        assertTrue(command.arguments().contains(command.temporaryFile().toString()));
+    }
+
+    @Test
+    void antDebugRequiresAMainClass() {
+        assertThrows(IllegalArgumentException.class, () -> JavaFxCommandBuilder.antDebug(
+                projectRoot, JavaFxProjectSettings.Settings.defaults(), "", "ant"));
+    }
+
+    @Test
+    void wrapsAntScriptsWithTheWindowsCommandShell() {
+        assertEquals(List.of("cmd.exe", "/c", "ant", "-q"),
+                JavaFxCommandBuilder.antCommand("ant", true));
+        assertEquals(List.of("cmd.exe", "/c", "C:\\tools\\ant.bat", "-q"),
+                JavaFxCommandBuilder.antCommand("C:\\tools\\ant.bat", true));
+        assertEquals(List.of("ant", "-q"),
+                JavaFxCommandBuilder.antCommand("ant", false));
     }
 
     private void writePom() throws IOException {

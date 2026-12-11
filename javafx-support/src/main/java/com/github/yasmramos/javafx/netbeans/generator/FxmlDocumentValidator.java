@@ -7,7 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Validates the values used to create an FXML document inside a Maven project.
+ * Validates the values used to create an FXML document inside a project.
  */
 public final class FxmlDocumentValidator {
 
@@ -21,16 +21,19 @@ public final class FxmlDocumentValidator {
         if (!Files.isDirectory(projectRoot)) {
             return List.of("Project folder does not exist.");
         }
-        return validate(MavenProjectLayout.forProject(projectRoot), packageName, className);
+        return validate(ProjectLayout.forProject(projectRoot), packageName, className);
     }
 
-    static List<String> validate(MavenProjectLayout layout, String packageName, String className) {
+    static List<String> validate(ProjectLayout layout, String packageName, String className) {
         List<String> errors = new ArrayList<>();
         if (!Files.isDirectory(layout.projectRoot())) {
             errors.add("Project folder does not exist.");
         } else if (!Files.exists(layout.projectRoot().resolve("pom.xml"))
+                && !Files.exists(layout.projectRoot().resolve("build.xml"))
+                && !Files.exists(layout.projectRoot().resolve("nbproject/project.xml"))
                 && !Files.isDirectory(layout.sourceRoot())) {
-            errors.add("Select the root of a Maven project (pom.xml or source folder not found).");
+            errors.add("Select the root of a Maven or Ant project "
+                    + "(pom.xml, build.xml or source folder not found).");
         }
         if (!JavaNames.isValidPackage(packageName)) {
             errors.add("Package is not a valid Java package.");
@@ -44,7 +47,7 @@ public final class FxmlDocumentValidator {
         return errors;
     }
 
-    private static void validateFiles(MavenProjectLayout layout, String packageName, String className,
+    private static void validateFiles(ProjectLayout layout, String packageName, String className,
             List<String> errors) {
         Path fxml = layout.fxmlFile(packageName, className);
         Path controller = layout.controllerFile(packageName, className);
@@ -57,10 +60,10 @@ public final class FxmlDocumentValidator {
     }
 
     public static Path fxmlFile(Path projectRoot, String packageName, String className) {
-        return MavenProjectLayout.forProject(projectRoot).fxmlFile(packageName, className);
+        return ProjectLayout.forProject(projectRoot).fxmlFile(packageName, className);
     }
 
     public static Path controllerFile(Path projectRoot, String packageName, String className) {
-        return MavenProjectLayout.forProject(projectRoot).controllerFile(packageName, className);
+        return ProjectLayout.forProject(projectRoot).controllerFile(packageName, className);
     }
 }

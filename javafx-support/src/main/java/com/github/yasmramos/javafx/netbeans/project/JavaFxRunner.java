@@ -1,5 +1,6 @@
 package com.github.yasmramos.javafx.netbeans.project;
 
+import com.github.yasmramos.javafx.netbeans.generator.BuildSystem;
 import com.github.yasmramos.javafx.netbeans.options.JavaFxSettings;
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -35,7 +36,7 @@ public final class JavaFxRunner {
     private JavaFxRunner() {
     }
 
-    private record Running(Process process, Path temporaryPom) {
+    private record Running(Process process, Path temporaryFile) {
     }
 
     public static void run(Path projectRoot, Mode mode) throws IOException {
@@ -56,11 +57,21 @@ public final class JavaFxRunner {
             throw new IllegalArgumentException(NbBundle.getMessage(JavaFxRunner.class, "ERR_MainClassMissing"));
         }
 
-        JavaFxCommand command = mode == Mode.DEBUG
-                ? JavaFxCommandBuilder.debug(projectRoot, settings, mainClass,
-                        JavaFxSettings.mavenExecutable())
-                : JavaFxCommandBuilder.run(projectRoot, settings, mainClass,
-                        JavaFxSettings.mavenExecutable());
+        JavaFxCommand command;
+        if (info.buildSystem() == BuildSystem.ANT) {
+            String antMainClass = plainMainClass(mainClass);
+            command = mode == Mode.DEBUG
+                    ? JavaFxCommandBuilder.antDebug(projectRoot, settings, antMainClass,
+                            JavaFxSettings.antExecutable())
+                    : JavaFxCommandBuilder.antRun(projectRoot, settings, antMainClass,
+                            JavaFxSettings.antExecutable());
+        } else {
+            command = mode == Mode.DEBUG
+                    ? JavaFxCommandBuilder.debug(projectRoot, settings, mainClass,
+                            JavaFxSettings.mavenExecutable())
+                    : JavaFxCommandBuilder.run(projectRoot, settings, mainClass,
+                            JavaFxSettings.mavenExecutable());
+        }
 
         InputOutput io = IOProvider.getDefault().getIO(OUTPUT_NAME, false);
         OutputWriter output = io.getOut();
@@ -72,11 +83,11 @@ public final class JavaFxRunner {
                     .redirectErrorStream(true)
                     .start();
         } catch (IOException ex) {
-            delete(command.temporaryPom());
+            delete(command.temporaryFile());
             throw ex;
         }
 
-        Running running = new Running(process, command.temporaryPom());
+        Running running = new Running(process, command.temporaryFile());
         Running previous = RUNNING.putIfAbsent(projectRoot, running);
         if (previous != null && !previous.process().isAlive()) {
             RUNNING.remove(projectRoot, previous);
@@ -84,7 +95,7 @@ public final class JavaFxRunner {
         }
         if (previous != null) {
             terminate(process);
-            delete(command.temporaryPom());
+            delete(command.temporaryFile());
             throw new IllegalStateException(NbBundle.getMessage(JavaFxRunner.class, "ERR_AlreadyRunning"));
         }
 
@@ -105,7 +116,7 @@ public final class JavaFxRunner {
         }
         if (!running.process().isAlive()) {
             RUNNING.remove(projectRoot, running);
-            delete(running.temporaryPom());
+            delete(running.temporaryFile());
             return false;
         }
         return true;
@@ -130,7 +141,7 @@ public final class JavaFxRunner {
                 Thread.currentThread().interrupt();
             }
         } finally {
-            delete(running.temporaryPom());
+            delete(running.temporaryFile());
         }
     }
 
@@ -152,13 +163,18 @@ public final class JavaFxRunner {
             Thread.currentThread().interrupt();
         } finally {
             RUNNING.remove(projectRoot, running);
-            delete(running.temporaryPom());
+            delete(running.temporaryFile());
         }
     }
 
     private static void terminate(Process process) {
         process.descendants().forEach(ProcessHandle::destroy);
         process.destroy();
+    }
+
+    private static String plainMainClass(String mainClass) {
+        int slash = mainClass == null ? -1 : mainClass.indexOf('/');
+        return slash >= 0 ? mainClass.substring(slash + 1) : mainClass;
     }
 
     private static void delete(Path file) {
@@ -168,7 +184,7 @@ public final class JavaFxRunner {
         try {
             Files.deleteIfExists(file);
         } catch (IOException ex) {
-            // Best effort cleanup of the temporary POM.
+            // Best effort cleanup of the temporary build file.
         }
     }
 }

@@ -1,6 +1,7 @@
 package com.github.yasmramos.javafx.netbeans.project;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -22,10 +23,11 @@ import org.w3c.dom.NodeList;
 import org.xml.sax.helpers.DefaultHandler;
 
 /**
- * Builds the Maven commands used to run and debug JavaFX applications.
+ * Builds the Maven and Ant commands used to run and debug JavaFX applications.
  *
- * <p>VM options are injected into a temporary POM so the JavaFX Maven plugin
- * keeps control of the module path and the platform launcher.</p>
+ * <p>For Maven, VM options are injected into a temporary POM so the JavaFX
+ * plugin keeps control of the module path and the platform launcher. For Ant,
+ * the generated build file accepts the same options as properties.</p>
  */
 public final class JavaFxCommandBuilder {
 
@@ -55,6 +57,102 @@ public final class JavaFxCommandBuilder {
             throw new IllegalArgumentException("A main class is required for debugging.");
         }
         return withOptions(projectRoot, settings, mainClass, mavenExecutable, true);
+    }
+
+    public static JavaFxCommand antRun(Path projectRoot, JavaFxProjectSettings.Settings settings,
+            String mainClass, String antExecutable) throws IOException {
+        return ant(projectRoot, settings, mainClass, antExecutable, false);
+    }
+
+    public static JavaFxCommand antDebug(Path projectRoot, JavaFxProjectSettings.Settings settings,
+            String mainClass, String antExecutable) throws IOException {
+        if (mainClass == null || mainClass.isBlank()) {
+            throw new IllegalArgumentException("A main class is required for debugging.");
+        }
+        return ant(projectRoot, settings, mainClass, antExecutable, true);
+    }
+
+    private static JavaFxCommand ant(Path projectRoot, JavaFxProjectSettings.Settings settings,
+            String mainClass, String antExecutable, boolean debug) throws IOException {
+        Objects.requireNonNull(projectRoot, "projectRoot");
+        Objects.requireNonNull(settings, "settings");
+        Path buildFile = projectRoot.resolve("build.xml");
+        if (!Files.isRegularFile(buildFile)) {
+            throw new IOException("build.xml was not found in " + projectRoot);
+        }
+
+        Path temporaryBuild = null;
+        Path antFile = buildFile;
+        if (debug && !hasTarget(buildFile, "debug")) {
+            temporaryBuild = writeTemporaryAntBuild(projectRoot);
+            antFile = temporaryBuild;
+        }
+
+        List<String> arguments = antCommand(antExecutable, isWindows());
+        arguments.add("-f");
+        arguments.add(antFile.toString());
+        addProperty(arguments, "main.class", mainClass);
+        addAntProperty(arguments, "javafx.args", settings.programArgs());
+        addAntProperty(arguments, "javafx.working.dir",
+                antWorkingDirectory(projectRoot, settings.workingDirectory()));
+        String vmArgs = settings.vmArgs();
+        if (debug) {
+            String jdwp = "-agentlib:jdwp=transport=dt_socket,server=y,suspend=y,address=*:"
+                    + settings.debugPort();
+            vmArgs = vmArgs.isBlank() ? jdwp : vmArgs + " " + jdwp;
+            addAntProperty(arguments, "javafx.debug.port", Integer.toString(settings.debugPort()));
+        }
+        addAntProperty(arguments, "javafx.vmargs", vmArgs);
+        String goal = debug ? "debug" : "run";
+        arguments.add(goal);
+        return new JavaFxCommand(arguments, antExecutable + " " + goal, projectRoot, temporaryBuild);
+    }
+
+    private static String antWorkingDirectory(Path projectRoot, String value) {
+        return value == null || value.isBlank() ? projectRoot.toString() : value.trim();
+    }
+
+    private static Path writeTemporaryAntBuild(Path projectRoot) throws IOException {
+        String content = """
+                <?xml version="1.0" encoding="UTF-8"?>
+                <project name="javafx-debug" default="debug" basedir=".">
+                    <import file="build.xml"/>
+                    <target name="debug" depends="compile">
+                        <java classname="${main.class}" fork="true" failonerror="true"
+                              dir="${javafx.working.dir}">
+                            <jvmarg line="--module-path ${javafx.lib} --add-modules ${javafx.modules}"/>
+                            <jvmarg line="${javafx.vmargs}"/>
+                            <arg line="${javafx.args}"/>
+                            <classpath>
+                                <pathelement location="${classes.dir}"/>
+                            </classpath>
+                        </java>
+                    </target>
+                </project>
+                """;
+        Path temporary = Files.createTempFile(projectRoot, ".javafx-ant-", ".xml");
+        try {
+            Files.writeString(temporary, content, StandardCharsets.UTF_8);
+        } catch (IOException ex) {
+            Files.deleteIfExists(temporary);
+            throw ex;
+        }
+        return temporary;
+    }
+
+    private static boolean hasTarget(Path buildFile, String targetName) {
+        try {
+            Document document = parse(buildFile);
+            NodeList targets = document.getElementsByTagName("target");
+            for (int i = 0; i < targets.getLength(); i++) {
+                if (targetName.equals(((Element) targets.item(i)).getAttribute("name"))) {
+                    return true;
+                }
+            }
+        } catch (IOException ex) {
+            // The Ant invocation will report the real problem.
+        }
+        return false;
     }
 
     private static JavaFxCommand withOptions(Path projectRoot, JavaFxProjectSettings.Settings settings,
@@ -258,6 +356,22 @@ public final class JavaFxCommandBuilder {
         arguments.add("-B");
         arguments.add("-q");
         return arguments;
+    }
+
+    static List<String> antCommand(String antExecutable, boolean windows) {
+        List<String> arguments = new ArrayList<>();
+        String lower = antExecutable.toLowerCase(Locale.ROOT);
+        if (windows && !lower.endsWith(".exe")) {
+            arguments.add("cmd.exe");
+            arguments.add("/c");
+        }
+        arguments.add(antExecutable);
+        arguments.add("-q");
+        return arguments;
+    }
+
+    private static void addAntProperty(List<String> arguments, String name, String value) {
+        arguments.add("-D" + name + "=" + (value == null ? "" : value.trim()));
     }
 
     private static boolean isWindows() {

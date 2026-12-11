@@ -5,13 +5,22 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * A ready-to-run Maven command for a JavaFX project.
+ * A ready-to-run build-tool command for a JavaFX project.
  */
 public record JavaFxCommand(List<String> arguments, String display, Path workingDirectory,
-        Path temporaryPom) {
+        Path temporaryFile) {
 
     public JavaFxCommand(List<String> arguments, String display, Path workingDirectory) {
         this(arguments, display, workingDirectory, null);
+    }
+
+    /**
+     * @deprecated use {@link #temporaryFile()}; the temporary file can also be
+     * an Ant build file.
+     */
+    @Deprecated
+    public Path temporaryPom() {
+        return temporaryFile;
     }
 
     public JavaFxCommand {

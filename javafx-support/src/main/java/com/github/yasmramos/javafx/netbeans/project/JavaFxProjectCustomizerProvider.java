@@ -10,7 +10,7 @@ import org.openide.util.Lookup;
 import org.openide.util.NbBundle;
 
 /**
- * Adds a JavaFX category to the Maven project properties dialog.
+ * Adds a JavaFX category to the project properties dialog.
  */
 public final class JavaFxProjectCustomizerProvider
         implements ProjectCustomizer.CompositeCategoryProvider {

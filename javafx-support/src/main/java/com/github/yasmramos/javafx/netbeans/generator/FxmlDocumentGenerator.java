@@ -13,7 +13,7 @@ import java.util.Objects;
 import java.util.function.Function;
 
 /**
- * Creates an FXML view and its controller inside an existing Maven project.
+ * Creates an FXML view and its controller inside an existing Maven or Ant project.
  */
 public final class FxmlDocumentGenerator {
 
@@ -39,7 +39,7 @@ public final class FxmlDocumentGenerator {
     public Path generate(Path projectRoot, String packageName, String className) throws IOException {
         Objects.requireNonNull(projectRoot, "projectRoot");
 
-        MavenProjectLayout layout = MavenProjectLayout.forProject(projectRoot);
+        ProjectLayout layout = ProjectLayout.forProject(projectRoot);
         List<String> errors = FxmlDocumentValidator.validate(layout, packageName, className);
         if (!errors.isEmpty()) {
             throw new IllegalArgumentException(String.join(System.lineSeparator(), errors));
