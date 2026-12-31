@@ -37,3 +37,16 @@
     -fx-padding: 4 8 4 8;
     -fx-font-weight: bold;
 }
+
+.designer-message {
+    -fx-font-size: 1.231em;
+    -fx-text-fill: #7a7a7a;
+    -fx-text-alignment: center;
+    -fx-alignment: center;
+    -fx-wrap-text: true;
+    -fx-label-padding: 24;
+    -fx-background-color: #f7f7f7;
+    -fx-border-color: #b4b4b4;
+    -fx-border-style: dashed;
+    -fx-border-width: 1;
+}

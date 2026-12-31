@@ -203,6 +203,8 @@ El FXML generado referencia el controlador y el controlador incluye un manejador
 
 El diseñador usa la biblioteca de controles integrada de Scene Builder Kit y añade los controles personalizados compilados en el classpath de ejecución del proyecto, tanto en `target/classes` como en los JARs de sus dependencias. Las clases públicas que extienden `Node` y tienen constructor público sin argumentos aparecen en la sección `Custom`; la vista previa resuelve esas clases con el mismo classloader del proyecto.
 
+Si el FXML no se puede cargar, el lienzo muestra el motivo (por ejemplo una clase que no se encuentra o un XML mal formado) en lugar de quedarse vacío, y la barra de estado indica el mismo error. Las clases de JavaFX se toman siempre del kit, no del proyecto: un proyecto que declara otra versión de JavaFX (la plantilla usa la 21) no rompe la vista previa. Las clases propias del proyecto se resuelven con su classpath de ejecución, así que los controles personalizados siguen apareciendo en la sección `Custom`.
+
 ![Diseñador FXML integrado](docs/designer.png)
 
 Cambio entre el editor FXML y el diseñador:
