@@ -139,7 +139,7 @@ public final class FxmlDesignerMultiViewElement implements MultiViewElement {
             }
         } catch (IOException ex) {
             LOG.log(Level.WARNING, "Cannot open FXML document " + fileObject, ex);
-            setStatus("MSG_ParseError", ex.getMessage());
+            setStatus("MSG_ParseError", FxmlLoadError.describe(ex));
         }
     }
 
@@ -197,11 +197,16 @@ public final class FxmlDesignerMultiViewElement implements MultiViewElement {
             String text = document.getText(0, document.getLength());
             URL location = fileObject.toURI().toURL();
             initializing = true;
-            Platform.setImplicitExit(false);
-            Platform.runLater(() -> initializeDesigner(text, location));
+            try {
+                Platform.setImplicitExit(false);
+                Platform.runLater(() -> initializeDesigner(text, location));
+            } catch (RuntimeException ex) {
+                initializing = false;
+                LOG.log(Level.WARNING, "Cannot start the JavaFX designer", ex);
+            }
         } catch (BadLocationException | IOException ex) {
             LOG.log(Level.WARNING, "Cannot read FXML document " + fileObject, ex);
-            setStatus("MSG_ParseError", ex.getMessage());
+            setStatus("MSG_ParseError", FxmlLoadError.describe(ex));
         }
     }
 
@@ -240,7 +245,7 @@ public final class FxmlDesignerMultiViewElement implements MultiViewElement {
             setStatus("MSG_Saved");
         } catch (IOException ex) {
             LOG.log(Level.WARNING, "Cannot save " + fileObject, ex);
-            setStatus("MSG_ParseError", ex.getMessage());
+            setStatus("MSG_ParseError", FxmlLoadError.describe(ex));
         }
     }
 
@@ -255,7 +260,7 @@ public final class FxmlDesignerMultiViewElement implements MultiViewElement {
             setStatus("MSG_Reloaded");
         } catch (IOException ex) {
             LOG.log(Level.WARNING, "Cannot reload " + fileObject, ex);
-            setStatus("MSG_ParseError", ex.getMessage());
+            setStatus("MSG_ParseError", FxmlLoadError.describe(ex));
         }
     }
 
@@ -287,9 +292,9 @@ public final class FxmlDesignerMultiViewElement implements MultiViewElement {
             try {
                 designer.setFxmlTextAndLocation(text, location);
                 setStatus("MSG_Loaded");
-            } catch (IOException ex) {
+            } catch (IOException | RuntimeException | LinkageError ex) {
                 LOG.log(Level.WARNING, "Cannot parse FXML", ex);
-                setStatus("MSG_ParseError", ex.getMessage());
+                setStatus("MSG_ParseError", FxmlLoadError.describe(ex));
             } finally {
                 updatingFromDocument = false;
             }

@@ -132,12 +132,12 @@ public final class JavaFxDesignerTopComponent extends TopComponent {
             document.addDocumentListener(documentListener);
         } catch (IOException | BadLocationException ex) {
             LOG.log(Level.WARNING, "Cannot open FXML document " + fileObject, ex);
-            statusLabel.setText(ex.getMessage());
+            statusLabel.setText(FxmlLoadError.describe(ex));
         }
     }
 
     private void initializeDesigner(String text, URL location) {
-        designer = new SceneBuilderPanel();
+        designer = new SceneBuilderPanel(DesignerLibrary.forFile(fileObject));
         fxPanel.setScene(new Scene(designer, 1100, 700));
         designer.editorController().getJobManager().revisionProperty()
                 .addListener(revisionListener);
@@ -182,7 +182,7 @@ public final class JavaFxDesignerTopComponent extends TopComponent {
             statusLabel.setText(NbBundle.getMessage(JavaFxDesignerTopComponent.class, "MSG_Saved"));
         } catch (IOException ex) {
             LOG.log(Level.WARNING, "Cannot save " + fileObject, ex);
-            statusLabel.setText(ex.getMessage());
+            statusLabel.setText(FxmlLoadError.describe(ex));
         }
     }
 
@@ -197,7 +197,7 @@ public final class JavaFxDesignerTopComponent extends TopComponent {
             statusLabel.setText(NbBundle.getMessage(JavaFxDesignerTopComponent.class, "MSG_Reloaded"));
         } catch (IOException ex) {
             LOG.log(Level.WARNING, "Cannot reload " + fileObject, ex);
-            statusLabel.setText(ex.getMessage());
+            statusLabel.setText(FxmlLoadError.describe(ex));
         }
     }
 
@@ -229,9 +229,9 @@ public final class JavaFxDesignerTopComponent extends TopComponent {
             try {
                 designer.setFxmlTextAndLocation(text, location);
                 setStatus("MSG_Loaded");
-            } catch (IOException ex) {
+            } catch (IOException | RuntimeException | LinkageError ex) {
                 LOG.log(Level.WARNING, "Cannot parse FXML", ex);
-                setStatus("MSG_ParseError", ex.getMessage());
+                setStatus("MSG_ParseError", FxmlLoadError.describe(ex));
             } finally {
                 updatingFromDocument = false;
             }

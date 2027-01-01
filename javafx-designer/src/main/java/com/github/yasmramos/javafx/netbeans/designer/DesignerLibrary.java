@@ -74,15 +74,15 @@ final class DesignerLibrary extends Library {
         if (classLoader == null) {
             return BuiltinLibrary.getLibrary();
         }
-        List<Path> roots = outputRoots(classPath);
-        DesignerLibrary library = new DesignerLibrary(classLoader, roots);
-        LOG.log(Level.FINE, "Designer library: {0} items from {1} roots ({2})",
-                new Object[]{library.getItems().size(), roots.size(), classLoader});
-        return library;
+        return forRoots(classLoader, outputRoots(classPath));
     }
 
     static Library forRoots(ClassLoader classLoader, List<Path> roots) {
-        return new DesignerLibrary(classLoader, roots);
+        ClassLoader platform = DesignerLibrary.class.getClassLoader();
+        ClassLoader isolated = classLoader == platform
+                ? classLoader
+                : new ProjectClassLoader(classLoader, platform);
+        return new DesignerLibrary(isolated, roots);
     }
 
     private static List<Path> outputRoots(ClassPath classPath) {
